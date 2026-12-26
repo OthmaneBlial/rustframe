@@ -881,7 +881,9 @@ impl WindowManager {
             .with_title(&self.default_window.title)
             .with_inner_size(tao::dpi::LogicalSize::new(520.0, 640.0))
             .with_resizable(true)
+            .with_visible(false)
             .build(target)?;
+        let window_id = window.id();
         let proxy = self.ipc_proxy.clone();
         // Otherwise WebView2 creates its folder next to the program, which may be read-only.
         let mut web_context = self
@@ -902,8 +904,10 @@ impl WindowManager {
                 });
             })
             .with_html(html);
-        let webview = build_webview(builder, &window)?;
-        window.set_focus();
+        let webview = build_webview(
+            reveal_when_ready(builder, &self.ipc_proxy, window_id),
+            &window,
+        )?;
         Ok(SheetWindow {
             _webview: webview,
             _web_context: web_context,
@@ -1053,6 +1057,7 @@ impl WindowManager {
         let window = WindowBuilder::new()
             .with_title(&title)
             .with_inner_size(tao::dpi::LogicalSize::new(width, height))
+            .with_visible(!self.document_mode)
             .build(target)?;
         let native_window_id = window.id();
         let initial_open_files = if is_primary {
@@ -1142,6 +1147,11 @@ impl WindowManager {
                 });
             })
             .with_url(&url);
+        let builder = if self.document_mode {
+            reveal_when_ready(builder, &self.ipc_proxy, native_window_id)
+        } else {
+            builder
+        };
         let webview = build_webview(builder, &window)?;
         maybe_open_devtools(&webview, is_primary);
 
@@ -1719,14 +1729,27 @@ impl RustFrameBuilder {
                             content_security_policy,
                         } => {
                             window_manager.content_security_policy = Some(content_security_policy);
-                            // Open the app before dropping the sheet so the app never has zero windows.
+                            // The sheet stays until the app is ready, so there is always a window.
                             if let Err(error) = window_manager.open_primary(target) {
                                 eprintln!("failed to open the app window: {error}");
                                 *control_flow = ControlFlow::ExitWithCode(1);
                             }
-                            sheet_window = None;
                         }
                         ConsentDecision::Cancel => *control_flow = ControlFlow::Exit,
+                    }
+                }
+                Event::UserEvent(UserEvent::PageReady { window_id }) => {
+                    let sheet = sheet_window.as_ref().map(|sheet| &sheet.window);
+                    let window = match window_manager.windows.get(&window_id) {
+                        Some(managed) => Some(&managed.window),
+                        None => sheet.filter(|window| window.id() == window_id),
+                    };
+                    if let Some(window) = window.filter(|window| !window.is_visible()) {
+                        window.set_visible(true);
+                        window.set_focus();
+                    }
+                    if window_manager.windows.contains_key(&window_id) {
+                        sheet_window = None;
                     }
                 }
                 Event::UserEvent(UserEvent::Reload) => window_manager.reload_all(),
@@ -1957,6 +1980,9 @@ enum UserEvent {
     },
     Consent {
         body: String,
+    },
+    PageReady {
+        window_id: WindowId,
     },
     Reload,
     ProbeTick,
@@ -3508,6 +3534,26 @@ fn closed_network_arguments(policy: &str) -> String {
     format!(
         "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --host-resolver-rules=\"{rules}\"{proxy}"
     )
+}
+
+/// Shows a hidden window once its page has loaded, so nobody sees an empty white one.
+/// A page that is slow to finish is shown anyway after a moment.
+fn reveal_when_ready<'a>(
+    builder: WebViewBuilder<'a>,
+    proxy: &EventLoopProxy<UserEvent>,
+    window_id: WindowId,
+) -> WebViewBuilder<'a> {
+    let fallback = proxy.clone();
+    thread::spawn(move || {
+        thread::sleep(Duration::from_millis(1_500));
+        let _ = fallback.send_event(UserEvent::PageReady { window_id });
+    });
+    let proxy = proxy.clone();
+    builder.with_on_page_load_handler(move |event, _| {
+        if matches!(event, wry::PageLoadEvent::Finished) {
+            let _ = proxy.send_event(UserEvent::PageReady { window_id });
+        }
+    })
 }
 
 fn spawn_live_reload(proxy: EventLoopProxy<UserEvent>, stamp: Box<dyn Fn() -> u64 + Send>) {

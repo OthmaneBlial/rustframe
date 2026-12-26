@@ -19,11 +19,11 @@
   },
   "license": { "spdx": "MIT", "file": "LICENSE" },
   "platforms": ["macos", "windows", "linux"],
-  "rustframe": { "minimumVersion": "0.1.0-rc.1", "testedVersion": "0.1.0-rc.4" },
+  "rustframe": { "minimumVersion": "0.1.0-rc.1", "testedVersion": "0.2.0" },
   "verification": {
     "state": "verified",
     "profile": "rustframe-static-v1",
-    "lastVerifiedAt": "2026-08-28"
+    "lastVerifiedAt": "2026-12-26"
   },
   "screenshot": {
     "path": "site/assets/screenshots/quill-studio.webp",

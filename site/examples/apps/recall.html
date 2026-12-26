@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall</title>
+<script type="application/rustframe+json">
+{
+  "id": "recall", "title": "Recall", "width": 900, "height": 720,
+  "permissions": ["files:read"],
+  "database": { "tables": [{
+    "name": "cards",
+    "columns": [
+      { "name": "deck", "type": "text", "required": true },
+      { "name": "front", "type": "text", "required": true },
+      { "name": "back", "type": "text", "required": true },
+      { "name": "due", "type": "text", "required": true },
+      { "name": "interval", "type": "real", "default": 0 },
+      { "name": "ease", "type": "real", "default": 2.5 },
+      { "name": "reviews", "type": "integer", "default": 0 }
+    ],
+    "indexes": [{ "columns": ["due"] }]
+  }] }
+}
+</script>
+<style>
+/* A drawer of ruled index cards on a school desk. */
+:root { --desk: #2f5d62; --deep: #234a4f; --card: #fffdf5; --rule: #bcd6e8; --red: #d6463c; --ink: #1d2b3a; --butter: #f6c945; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", serif; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { display: grid; grid-template-columns: 220px 1fr; background: var(--desk); color: var(--ink); font: 17px/1.5 var(--serif); }
+nav { display: flex; flex-direction: column; gap: 6px; padding: 26px 0 20px 18px; background: var(--deep); color: #eaf3f1; overflow: auto; }
+h1 { font-size: 30px; line-height: 1; margin-bottom: 18px; }
+.tab { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 14px; border: 0; border-radius: 8px 0 0 8px; background: #ffffff14; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tab span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab:hover { background: #ffffff26; }
+.tab[aria-current] { background: var(--desk); font-weight: 700; }
+nav footer { margin-top: auto; padding-right: 18px; display: grid; gap: 8px; font-size: 15px; }
+main { display: grid; grid-template-rows: auto 1fr auto; padding: 26px 40px; gap: 18px; min-width: 0; }
+.count { color: #eaf3f1; display: flex; justify-content: space-between; }
+#stage { display: grid; place-items: center; perspective: 1400px; min-height: 0; }
+.card { position: relative; width: min(560px, 100%); aspect-ratio: 5 / 3; display: grid; place-items: center; padding: 58px 36px 24px; border: 0; border-radius: 6px; font: inherit; color: inherit; text-align: center; overflow: auto; cursor: pointer;
+  background: linear-gradient(transparent 46px, var(--red) 46px 48px, transparent 48px), repeating-linear-gradient(transparent 0 27px, var(--rule) 27px 28px) 0 48px, var(--card);
+  box-shadow: 0 1px 0 #fff inset, 0 20px 40px #0d23264d; }
+.card::before, .card::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 6px; background: #f1ebd8; }
+.card.flip { animation: flip .32s ease-out; }
+@keyframes flip { from { transform: rotateX(80deg); opacity: .4; } }
+.card p { font-size: clamp(22px, 4vw, 34px); line-height: 28px; line-height: 1.24; overflow-wrap: anywhere; white-space: pre-wrap; background: var(--card); padding: 2px 10px; }
+.card em { position: absolute; top: 12px; left: 22px; font-size: 15px; color: #5b6b78; }
+.bar { display: flex; justify-content: center; gap: 10px; min-height: 58px; }
+button.do { padding: 10px 18px; border: 0; border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+button.do small { display: block; font-weight: 400; font-size: 13px; color: #55636f; }
+button.do:hover, button.main { background: var(--butter); }
+button.do.main small { color: var(--ink); }
+:focus-visible { outline: 3px solid var(--butter); outline-offset: 3px; }
+dialog { width: min(480px, 92vw); margin: auto; padding: 28px; border: 0; border-radius: 6px; background: var(--card); color: var(--ink); box-shadow: 0 30px 80px #0007; }
+dialog::backdrop { background: #12292cb3; }
+form { display: grid; gap: 14px; } h2 { font-size: 24px; line-height: 1.2; }
+label { display: grid; gap: 4px; font-size: 15px; }
+input, textarea { width: 100%; padding: 9px 11px; border: 1px solid #8fa5b3; border-radius: 6px; background: #fff; color: inherit; font: inherit; resize: vertical; }
+.end { display: flex; justify-content: flex-end; gap: 10px; } dialog .do:not(.main) { background: #e9e4d3; }
+.note { color: #eaf3f1; text-align: center; max-width: 420px; display: grid; gap: 14px; justify-items: center; } .note h2 { font-size: 34px; }
+@media (max-width: 640px) { body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } nav { max-height: 200px; } main { padding: 20px; } }
+@media (prefers-reduced-motion: reduce) { .card.flip { animation: none; } }
+</style>
+</head>
+<body>
+<nav aria-label="Decks"><h1>Recall</h1><div id="decks" style="display:grid;gap:6px"></div><footer><button class="do main" id="add">Add a card</button><button class="do" id="import">Import a list</button></footer></nav>
+<main><div class="count"><span id="left" role="status"></span><span id="known"></span></div><div id="stage"></div><div class="bar" id="bar"></div></main>
+<dialog id="editor" aria-labelledby="editor-title"><form method="dialog"><h2 id="editor-title">New card</h2>
+<label>Deck<input name="deck" required maxlength="60" list="names"></label><datalist id="names"></datalist>
+<label>Front<textarea name="front" rows="2" required></textarea></label><label>Back<textarea name="back" rows="2" required></textarea></label>
+<div class="end"><button class="do" type="button" id="cancel">Close</button><button class="do main">Add card</button></div></form></dialog>
+<script>
+const { db } = RustFrame, $ = id => document.getElementById(id);
+const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+const DAY = 86400000;
+let cards = [], deck = null, shown = false;
+
+/** SM-2, simplified to three answers. Intervals are in days. */
+function schedule(card, answer) {
+  if (answer === "again") return { interval: 0, ease: Math.max(1.3, card.ease - .2), wait: 60000 };
+  const ease = answer === "easy" ? card.ease + .1 : card.ease;
+  const interval = card.interval < 1 ? (answer === "easy" ? 4 : 1) : card.interval * ease * (answer === "easy" ? 1.3 : 1);
+  return { interval: Math.min(interval, 3650), ease, wait: Math.min(interval, 3650) * DAY };
+}
+const words = days => days < 1 ? "in a minute" : days < 1.5 ? "tomorrow" : days < 45 ? `in ${Math.round(days)} days` : `in ${Math.round(days / 30)} months`;
+const inDeck = card => deck === null || card.deck === deck;
+const due = () => cards.filter(card => inDeck(card) && card.due <= new Date().toISOString()).sort((a, b) => a.due.localeCompare(b.due));
+
+async function refresh() { cards = await db.list("cards"); draw(); }
+function draw() {
+  const now = new Date().toISOString(), names = [...new Set(cards.map(card => card.deck))].sort((a, b) => a.localeCompare(b));
+  if (deck !== null && !names.includes(deck)) deck = null;
+  $("names").replaceChildren(...names.map(name => new Option(name)));
+  $("decks").replaceChildren(...[null, ...names].map(name => {
+    const tab = make("button", "tab"), waiting = cards.filter(card => (name === null || card.deck === name) && card.due <= now).length;
+    tab.append(make("span", "", name ?? "Every deck"), make("span", "", waiting || ""));
+    if (name === deck) tab.setAttribute("aria-current", "true");
+    tab.onclick = () => { deck = name; shown = false; draw(); }; return tab;
+  }));
+  const queue = due(), all = cards.filter(inDeck), card = queue[0];
+  $("left").textContent = queue.length ? `${queue.length} to review` : "";
+  $("known").textContent = all.length ? `${all.filter(item => item.interval >= 21).length} of ${all.length} well known` : "";
+  $("bar").replaceChildren();
+  if (!card) {
+    const note = make("div", "note"), next = all.map(item => item.due).sort()[0];
+    note.append(make("h2", "", all.length ? "Nothing to review" : "The drawer is empty"), make("p", "", all.length ? `The next card comes back ${words((new Date(next) - Date.now()) / DAY)}.` : "Add a card, or import a text file with one “front, tab, back” per line."));
+    if (!all.length) { const sample = make("button", "do", "Start with ten capitals"); sample.onclick = seed; note.append(sample); }
+    $("stage").replaceChildren(note); return;
+  }
+  const face = make("button", `card${shown ? " flip" : ""}`); face.append(make("em", "", shown ? card.front : card.deck), make("p", "", shown ? card.back : card.front));
+  face.setAttribute("aria-label", shown ? `Answer: ${card.back}` : `Question: ${card.front}. Press to turn over.`); face.onclick = turn;
+  $("stage").replaceChildren(face); face.focus({ preventScroll: true });
+  if (!shown) { const button = make("button", "do main", "Turn over"); button.append(make("small", "", "Space")); button.onclick = turn; $("bar").append(button); return; }
+  for (const [index, [answer, label]] of [["again", "Forgot"], ["good", "Got it"], ["easy", "Easy"]].entries()) {
+    const button = make("button", `do${answer === "good" ? " main" : ""}`, label); button.append(make("small", "", `${index + 1}: ${words(schedule(card, answer).interval)}`));
+    button.onclick = () => grade(card, answer); $("bar").append(button);
+  }
+}
+function turn() { shown = !shown; draw(); }
+async function grade(card, answer) {
+  const { interval, ease, wait } = schedule(card, answer);
+  await db.update("cards", card.id, { interval, ease, reviews: card.reviews + 1, due: new Date(Date.now() + wait).toISOString() });
+  shown = false; await refresh();
+}
+async function insert(list) {
+  const now = new Date().toISOString();
+  for (let i = 0; i < list.length; i += 500) await db.batch(list.slice(i, i + 500).map(record => ({ operation: "insert", table: "cards", record: { due: now, ...record } })));
+  await refresh();
+}
+const seed = () => insert([["Mongolia", "Ulaanbaatar"], ["Bhutan", "Thimphu"], ["Burkina Faso", "Ouagadougou"], ["Slovenia", "Ljubljana"], ["Uruguay", "Montevideo"], ["Laos", "Vientiane"], ["Estonia", "Tallinn"], ["Eritrea", "Asmara"], ["Fiji", "Suva"], ["Paraguay", "Asunción"]].map(([front, back]) => ({ deck: "Capitals", front, back })));
+
+$("add").onclick = () => { const form = $("editor").querySelector("form"); form.deck.value ||= deck ?? ""; $("editor").showModal(); (form.deck.value ? form.front : form.deck).focus(); };
+$("cancel").onclick = () => $("editor").close();
+$("editor").querySelector("form").onsubmit = async event => {
+  event.preventDefault(); const form = event.target;
+  await insert([{ deck: form.deck.value.trim(), front: form.front.value.trim(), back: form.back.value.trim() }]);
+  form.front.value = form.back.value = ""; form.front.focus();
+};
+$("import").onclick = async () => {
+  try {
+    const file = await RustFrame.dialog.openFile({ filters: [{ name: "Text", extensions: ["txt", "tsv", "csv"] }] });
+    if (!file) return;
+    const list = (await RustFrame.fs.readText(file.uri)).split(/\r?\n/).map(line => line.split("\t")).filter(parts => parts[0]?.trim() && parts[1]?.trim());
+    if (!list.length) { $("left").textContent = "No lines with a tab between front and back."; return; }
+    await insert(list.map(([front, back]) => ({ deck: file.name.replace(/\.\w+$/, ""), front: front.trim(), back: back.trim() })));
+  } catch (error) { $("left").textContent = error.message; }
+};
+addEventListener("keydown", event => {
+  if ($("editor").open || event.metaKey || event.ctrlKey || !due().length) return;
+  const answer = { 1: "again", 2: "good", 3: "easy" }[event.key];
+  if (event.key === " ") { event.preventDefault(); turn(); } else if (shown && answer) grade(due()[0], answer);
+});
+setInterval(() => { if (!$("editor").open && !document.querySelector(".card")) draw(); }, 20000);
+refresh();
+</script>
+</body>
+</html>

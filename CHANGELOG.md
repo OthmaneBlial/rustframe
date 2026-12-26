@@ -28,6 +28,7 @@ All notable RustFrame changes are documented here. RustFrame follows [Semantic V
 
 ### Fixed
 
+- HTML app windows stay hidden until their page is ready, instead of flashing white.
 - TypeScript starters include a `tsconfig.json` and pass `npm run typecheck`; generated table types now satisfy the frontend API.
 - The Svelte starter uses the Svelte 5 `mount` API.
 - Missing restore inputs fail without creating empty SQLite files; backup and restore sources open read-only.

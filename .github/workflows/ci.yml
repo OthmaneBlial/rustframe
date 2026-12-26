@@ -84,7 +84,6 @@ jobs:
       - name: Verify public documentation and schema contracts
         run: |
           node --check site/app.js
-          node --check site/codegen.js
           node --check site/benchmarks.js
           node --test apps/research-desk/indexing.test.mjs
           node --test scripts/assert_offline_smoke.test.mjs scripts/bridge_contract.test.mjs scripts/verify_release_artifacts.test.mjs scripts/assemble_research_desk_release.test.mjs scripts/validate_template_registry.test.mjs scripts/check_workflow_security.test.mjs

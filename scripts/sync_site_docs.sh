@@ -17,6 +17,9 @@ mkdir -p "$repo_root/site/schemas/file-associations/v1"
 cp "$repo_root/schemas/file-associations/v1/file-associations.schema.json" \
   "$repo_root/site/schemas/file-associations/v1/"
 
+mkdir -p "$repo_root/site/examples/apps"
+cp "$repo_root/examples/html/"*.html "$repo_root/site/examples/apps/"
+
 # llms.txt is what an AI assistant reads, so it carries the whole skill.
 {
   cat "$repo_root/site/llms-header.txt"

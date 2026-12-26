@@ -1,15 +1,6 @@
-const HOME_COMMAND_TABS = document.querySelectorAll("[data-command-tab]");
-const HOME_COMMAND_PANELS = document.querySelectorAll("[data-command-panel]");
 const COPY_BUTTONS = document.querySelectorAll("[data-copy]");
 const REVEAL_ITEMS = document.querySelectorAll(".reveal");
 const GITHUB_REPO_BASE = "https://github.com/OthmaneBlial/rustframe/blob/main/";
-const FEATURED_DOC_IDS = [
-    "choosing-rustframe",
-    "architecture-overview",
-    "getting-started",
-    "runtime-and-capabilities",
-    "community-templates",
-];
 
 const DOCS = {
     "readme": {
@@ -19,6 +10,14 @@ const DOCS = {
         summary: "Start with the map of the guides, operator docs, and example references.",
         source: "docs/README.md",
         path: "docs/README.md",
+    },
+    "html-apps": {
+        title: "Run and bundle HTML files",
+        navLabel: "Run and bundle HTML files",
+        section: "core",
+        summary: "Open an HTML file as a desktop app, save data, ask for access, and share it.",
+        source: "docs/html-apps.md",
+        path: "docs/html-apps.md",
     },
     "getting-started": {
         title: "Getting started",
@@ -278,12 +277,8 @@ const DOC_SOURCE_TO_ID = new Map(
 );
 
 setupNavigation();
-setupCommandTabs();
 setupCopyButtons();
-setupPolicyLab();
-setupSchemaLab();
 setupRevealObserver();
-setupHomePage();
 setupDocsPage();
 setupShowcasePage();
 
@@ -323,44 +318,6 @@ function setupNavigation() {
     });
 }
 
-function setupCommandTabs() {
-    if (!HOME_COMMAND_TABS.length) {
-        return;
-    }
-
-    const activateTab = (button) => {
-        const target = button.dataset.commandTab;
-        HOME_COMMAND_TABS.forEach((item) => {
-            const selected = item === button;
-            item.setAttribute("aria-selected", String(selected));
-            item.tabIndex = selected ? 0 : -1;
-        });
-        HOME_COMMAND_PANELS.forEach((panel) => {
-            panel.hidden = panel.dataset.commandPanel !== target;
-        });
-    };
-
-    HOME_COMMAND_TABS.forEach((button, index) => {
-        button.addEventListener("click", () => activateTab(button));
-        button.addEventListener("keydown", (event) => {
-            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-                return;
-            }
-            event.preventDefault();
-            let nextIndex = index;
-            if (event.key === "ArrowLeft") nextIndex = (index - 1 + HOME_COMMAND_TABS.length) % HOME_COMMAND_TABS.length;
-            if (event.key === "ArrowRight") nextIndex = (index + 1) % HOME_COMMAND_TABS.length;
-            if (event.key === "Home") nextIndex = 0;
-            if (event.key === "End") nextIndex = HOME_COMMAND_TABS.length - 1;
-            const next = HOME_COMMAND_TABS[nextIndex];
-            activateTab(next);
-            next.focus();
-        });
-    });
-
-    activateTab(HOME_COMMAND_TABS[0]);
-}
-
 function setupCopyButtons() {
     if (!COPY_BUTTONS.length) {
         return;
@@ -374,106 +331,6 @@ function setupCopyButtons() {
             return button.closest("[data-command-panel]")?.querySelector("code")?.textContent || "";
         });
     });
-}
-
-function setupPolicyLab() {
-    const lab = document.querySelector("[data-policy-lab]");
-    if (!lab) {
-        return;
-    }
-
-    const controls = Array.from(lab.querySelectorAll("[data-capability-control]"));
-    const output = lab.querySelector("[data-policy-output]");
-    const count = lab.querySelector("[data-policy-count]");
-    const meter = lab.querySelector("[data-risk-meter]");
-    const label = lab.querySelector("[data-risk-label]");
-
-    const render = () => {
-        const selected = controls.filter((control) => control.checked).map((control) => control.value);
-        const elevated = selected.filter((permission) => permission.includes("write") || permission.startsWith("shell:"));
-        const score = Math.min(100, 18 + selected.length * 11 + elevated.length * 13);
-        output.textContent = JSON.stringify(
-            { security: { permissions: [{ window: "main", allow: selected }] } },
-            null,
-            2
-        );
-        count.textContent = `${selected.length} permission${selected.length === 1 ? "" : "s"}`;
-        meter.style.width = `${score}%`;
-        meter.style.background = score >= 70 ? "#ff4d00" : score >= 48 ? "#ffd447" : "#c7f65b";
-        label.textContent = score >= 70 ? "review broad native access" : score >= 48 ? "moderate local policy" : "narrow local policy";
-    };
-
-    controls.forEach((control) => control.addEventListener("change", render));
-    render();
-}
-
-function setupSchemaLab() {
-    const lab = document.querySelector("[data-schema-lab]");
-    const tools = globalThis.RustFrameSiteTools;
-    if (!lab || !tools) {
-        return;
-    }
-
-    const input = lab.querySelector("[data-schema-input]");
-    const output = lab.querySelector("[data-types-output]");
-    const status = lab.querySelector("[data-schema-status]");
-    const reset = lab.querySelector("[data-schema-reset]");
-    const download = lab.querySelector("[data-starter-download]");
-    let example = "";
-    let currentSchema = null;
-    let renderTimer = null;
-
-    const render = () => {
-        status.classList.remove("is-valid", "is-invalid");
-        try {
-            const schema = JSON.parse(input.value);
-            const errors = tools.validateSchema(schema);
-            if (errors.length) {
-                throw new Error(errors[0]);
-            }
-            output.textContent = tools.renderTypescript(schema);
-            status.textContent = `${schema.tables.length} table${schema.tables.length === 1 ? "" : "s"} · valid schema v${schema.version}`;
-            status.classList.add("is-valid");
-            download.disabled = false;
-            currentSchema = schema;
-        } catch (error) {
-            output.textContent = `Validation stopped\n\n${String(error.message || error)}`;
-            status.textContent = "Fix the highlighted contract";
-            status.classList.add("is-invalid");
-            download.disabled = true;
-            currentSchema = null;
-        }
-    };
-
-    input.addEventListener("input", () => {
-        window.clearTimeout(renderTimer);
-        renderTimer = window.setTimeout(render, 120);
-    });
-    reset.addEventListener("click", () => {
-        input.value = example;
-        render();
-        input.focus();
-    });
-    download.addEventListener("click", () => {
-        if (currentSchema) {
-            tools.downloadStarter(currentSchema);
-        }
-    });
-
-    fetch("examples/schema.json")
-        .then((response) => {
-            if (!response.ok) throw new Error("Unable to load the verified schema fixture");
-            return response.text();
-        })
-        .then((source) => {
-            example = source.trim();
-            input.value = example;
-            render();
-        })
-        .catch((error) => {
-            status.textContent = String(error.message || error);
-            status.classList.add("is-invalid");
-        });
 }
 
 function setupRevealObserver() {
@@ -503,24 +360,6 @@ function setupRevealObserver() {
     );
 
     REVEAL_ITEMS.forEach((item) => observer.observe(item));
-}
-
-function setupHomePage() {
-    const container = document.getElementById("featured-docs");
-    if (!container) {
-        return;
-    }
-
-    const cards = FEATURED_DOC_IDS.map((docId) => renderFeaturedDocCard(docId)).join("");
-    container.innerHTML =
-        cards +
-        `
-        <a class="doc-card doc-card-showcase" href="showcase.html">
-            <span>Showcase</span>
-            <strong>Browse the map</strong>
-            <p>See the flagship, starter, reference, and frontend-starter entries in one public surface.</p>
-        </a>
-        `;
 }
 
 function setupDocsPage() {
@@ -746,21 +585,6 @@ function renderShowcaseCard(item) {
                 </div>
             </div>
         </article>
-    `;
-}
-
-function renderFeaturedDocCard(docId) {
-    const meta = DOCS[docId];
-    if (!meta) {
-        return "";
-    }
-
-    return `
-        <a class="doc-card" href="docs.html?doc=${docId}">
-            <span>${escapeHtml(navSectionLabel(meta.section))}</span>
-            <strong>${escapeHtml(meta.title)}</strong>
-            <p>${escapeHtml(meta.summary)}</p>
-        </a>
     `;
 }
 

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sift</title>
+<script type="application/rustframe+json">
+{ "id": "sift", "title": "Sift", "width": 1180, "height": 780, "permissions": ["files:read", "files:write"] }
+</script>
+<style>
+/* Greenbar printer paper: the original spreadsheet. */
+:root { --paper: #fbfdf7; --bar: #e3f0dc; --ink: #14241a; --soft: #55695b; --rule: #b7cdb4; --hot: #c2331f; --row: 26px; --mono: "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { display: grid; grid-template-rows: auto 1fr auto; background: #d3dfcd; color: var(--ink); font: 13px/1.4 var(--mono); }
+header { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 14px 20px; }
+h1 { font-size: 20px; letter-spacing: -.04em; margin-right: 6px; }
+button, input, select { font: inherit; color: inherit; height: 32px; padding: 0 12px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); }
+button { cursor: pointer; }
+button:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+button:disabled { opacity: .4; cursor: default; }
+#query { flex: 1; min-width: 180px; }
+:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+#sheet { position: relative; overflow: auto; margin: 0 20px; background: var(--paper); border: 1px solid var(--ink); }
+#sheet:focus-visible { outline-offset: -2px; }
+#head { position: sticky; top: 0; z-index: 2; display: flex; width: max-content; min-width: 100%; background: var(--paper); border-bottom: 2px solid var(--ink); }
+.col { flex: none; width: 170px; padding: 10px 12px 8px; border-right: 1px dotted var(--rule); }
+.col button { display: block; width: 100%; height: auto; padding: 0; border: 0; background: none; text-align: left; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col button:hover { background: none; color: var(--hot); }
+.col small { display: block; color: var(--soft); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bars { display: flex; align-items: flex-end; gap: 1px; height: 30px; margin-top: 6px; }
+.bars i { flex: 1; min-height: 1px; background: #4f8a5b; }
+.num { flex: none; width: 64px; padding: 0 10px; text-align: right; color: var(--soft); border-right: 1px solid var(--rule); }
+#body { position: relative; }
+.row { position: absolute; left: 0; display: flex; min-width: 100%; height: var(--row); line-height: var(--row); }
+.row:nth-child(n).band { background: var(--bar); }
+.cell { flex: none; width: 170px; padding: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-right: 1px dotted var(--rule); }
+.cell.n { text-align: right; }
+#empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; justify-items: center; text-align: center; background: repeating-linear-gradient(var(--paper) 0 52px, var(--bar) 52px 104px); }
+#empty h2 { font-size: clamp(26px, 5vw, 46px); letter-spacing: -.05em; line-height: 1.05; background: var(--paper); padding: 4px 14px; }
+#empty p { background: var(--paper); padding: 2px 10px; }
+#groups { position: absolute; right: 36px; bottom: 56px; z-index: 3; width: 340px; max-height: 60%; overflow: auto; background: var(--paper); border: 1px solid var(--ink); box-shadow: 6px 6px 0 #14241a33; padding: 14px 16px; }
+#groups h2 { font-size: 13px; margin-bottom: 8px; }
+#groups li { display: grid; grid-template-columns: 1fr auto; gap: 10px; position: relative; padding: 3px 6px; list-style: none; }
+#groups li::before { content: ""; position: absolute; inset: 1px auto 1px 0; width: var(--w); background: var(--bar); }
+#groups span { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#groups ul { padding: 0; }
+footer { display: flex; justify-content: space-between; gap: 20px; padding: 10px 20px 14px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>sift</h1>
+  <button id="open">Open CSV</button>
+  <input id="query" type="search" placeholder="Filter: text, or amount>100, or city=Lyon" aria-label="Filter rows" disabled>
+  <label>Count by <select id="by" disabled><option value="">nothing</option></select></label>
+  <button id="save" disabled>Export</button>
+</header>
+<main id="sheet" tabindex="0" aria-label="Rows">
+  <div id="head"></div>
+  <div id="body"></div>
+  <div id="empty"><h2>Drop a spreadsheet<br>on the printer.</h2><p>CSV or TSV. It is read here and goes nowhere.</p><button id="sample">Print a sample</button></div>
+</main>
+<aside id="groups" hidden aria-live="polite"></aside>
+<footer><span id="status" role="status">Ready</span><span id="hint"></span></footer>
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+const ROW = 26;
+let columns = [], rows = [], view = [], sort = null, name = "";
+
+/** Reads quoted fields, doubled quotes and line breaks inside quotes. */
+function parse(text) {
+  text = text.replace(/^\ufeff/, "");
+  const first = text.slice(0, (text.indexOf("\n") + 1 || text.length + 1) - 1);
+  const separator = ["\t", ";", ","].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const out = []; let record = [], field = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; } else field += c; }
+    else if (c === '"' && field === "") quoted = true;
+    else if (c === separator) { record.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; record.push(field); field = ""; if (record.length > 1 || record[0]) out.push(record); record = []; }
+    else field += c;
+  }
+  record.push(field); if (record.length > 1 || record[0]) out.push(record);
+  return out;
+}
+const number = value => { const s = String(value ?? "").trim().replace(/[\s,$€£%]/g, ""); return s === "" ? NaN : Number(s); };
+
+function load(text, label) {
+  const records = parse(text);
+  if (records.length < 2) { $("status").textContent = `${label} has no rows under its header.`; return; }
+  const [header, ...data] = records;
+  rows = data; name = label; sort = null;
+  columns = header.map((title, index) => {
+    const filled = data.map(row => row[index]).filter(value => value !== undefined && value !== "");
+    const numbers = filled.map(number);
+    const numeric = filled.length > 0 && numbers.every(value => !Number.isNaN(value));
+    const column = { title: title.trim() || `column ${index + 1}`, index, numeric, empty: data.length - filled.length };
+    if (numeric) {
+      let min = Infinity, max = -Infinity;
+      for (const value of numbers) { if (value < min) min = value; if (value > max) max = value; }
+      const bins = Array(16).fill(0);
+      for (const value of numbers) bins[Math.min(15, Math.floor((value - min) / (max - min || 1) * 16))]++;
+      Object.assign(column, { bins, note: `${min.toLocaleString()} to ${max.toLocaleString()}` });
+    } else {
+      const counts = tally(filled);
+      Object.assign(column, { bins: counts.slice(0, 16).map(entry => entry[1]), note: `${counts.length.toLocaleString()} different` });
+    }
+    return column;
+  });
+  $("empty").hidden = true; $("query").value = "";
+  for (const id of ["query", "by", "save"]) $(id).disabled = false;
+  $("by").replaceChildren(new Option("nothing", ""), ...columns.map(column => new Option(column.title, column.index)));
+  $("hint").textContent = label;
+  apply();
+}
+const tally = values => { const map = new Map(); for (const value of values) map.set(value, (map.get(value) || 0) + 1); return [...map].sort((a, b) => b[1] - a[1]); };
+
+function test(query) {
+  const terms = query.trim().split(/\s+(?=\S+[=<>])|\s+/).filter(Boolean).map(term => {
+    const match = term.match(/^([^=<>]+)(>=|<=|=|>|<)(.+)$/);
+    const column = match && columns.find(item => item.title.toLowerCase() === match[1].toLowerCase());
+    if (!column) { const text = term.toLowerCase(); return row => row.some(value => value.toLowerCase().includes(text)); }
+    const [, , sign, raw] = match, target = number(raw), at = column.index;
+    if (sign === "=") return row => (row[at] ?? "").toLowerCase() === raw.toLowerCase();
+    return row => { const value = number(row[at]); return sign === ">" ? value > target : sign === "<" ? value < target : sign === ">=" ? value >= target : value <= target; };
+  });
+  return row => terms.every(term => term(row));
+}
+function apply() {
+  const started = performance.now(), keep = test($("query").value);
+  view = rows.filter(keep);
+  if (sort) {
+    const { index, numeric } = columns[sort.index], way = sort.down ? -1 : 1;
+    view = view.slice().sort((a, b) => way * (numeric ? (number(a[index]) || 0) - (number(b[index]) || 0) : (a[index] ?? "").localeCompare(b[index] ?? "")));
+  }
+  drawHead(); $("body").style.height = `${view.length * ROW}px`; $("body").style.width = `${64 + columns.length * 170}px`;
+  $("sheet").scrollTop = 0; drawRows(); drawGroups();
+  $("status").textContent = `${view.length.toLocaleString()} of ${rows.length.toLocaleString()} rows in ${Math.max(1, Math.round(performance.now() - started))} ms`;
+}
+function drawHead() {
+  const cells = columns.map(column => {
+    const cell = make("div", "col"), arrow = sort?.index === column.index ? (sort.down ? " ↓" : " ↑") : "";
+    const button = make("button", "", column.title + arrow); button.title = `Sort by ${column.title}`;
+    button.onclick = () => { sort = sort?.index === column.index ? (sort.down ? null : { index: column.index, down: true }) : { index: column.index, down: false }; apply(); };
+    const bars = make("div", "bars"), top = Math.max(1, ...column.bins); bars.setAttribute("aria-hidden", "true");
+    for (const count of column.bins) { const bar = make("i"); bar.style.height = `${count / top * 100}%`; bars.append(bar); }
+    cell.append(button, make("small", "", column.note + (column.empty ? `, ${column.empty} empty` : "")), bars);
+    return cell;
+  });
+  $("head").replaceChildren(make("div", "num"), ...cells);
+}
+function drawRows() {
+  const sheet = $("sheet"), from = Math.max(0, Math.floor(sheet.scrollTop / ROW) - 8), to = Math.min(view.length, from + Math.ceil(sheet.clientHeight / ROW) + 16);
+  $("body").replaceChildren(...view.slice(from, to).map((row, offset) => {
+    const at = from + offset, line = make("div", `row${Math.floor(at / 2) % 2 ? " band" : ""}`);
+    line.style.top = `${at * ROW}px`;
+    line.append(make("span", "num", at + 1), ...columns.map(column => { const cell = make("span", `cell${column.numeric ? " n" : ""}`, row[column.index] ?? ""); cell.title = row[column.index] ?? ""; return cell; }));
+    return line;
+  }));
+}
+function drawGroups() {
+  const by = $("by").value; $("groups").hidden = by === "";
+  if (by === "") return;
+  const counts = tally(view.map(row => row[by] || "(empty)")), top = counts[0]?.[1] || 1, list = make("ul");
+  for (const [value, count] of counts.slice(0, 40)) { const item = make("li"); item.style.setProperty("--w", `${count / top * 100}%`); item.append(make("span", "", value), make("span", "", count.toLocaleString())); list.append(item); }
+  $("groups").replaceChildren(make("h2", "", `${counts.length.toLocaleString()} values of ${columns[by].title}`), list);
+}
+async function openGrant(grant) { if (grant) load(await RustFrame.fs.readText(grant.uri), grant.name); }
+const report = action => async event => { try { await action(event); } catch (error) { $("status").textContent = error.message; } };
+
+$("open").onclick = report(async () => openGrant(await RustFrame.dialog.openFile({ filters: [{ name: "Table", extensions: ["csv", "tsv", "txt"] }] })));
+$("save").onclick = report(async () => {
+  const quote = value => /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+  const contents = [columns.map(column => column.title), ...view].map(row => columns.map((_, i) => quote(String(row[i] ?? ""))).join(",")).join("\r\n") + "\r\n";
+  const saved = await RustFrame.dialog.saveText({ defaultName: `${name.replace(/\.\w+$/, "")}-sifted.csv`, contents });
+  if (saved) $("status").textContent = `Saved ${view.length.toLocaleString()} rows.`;
+});
+$("sample").onclick = () => {
+  const cities = ["Lyon", "Osaka", "Porto", "Tunis", "Leeds", "Quito"], items = ["Kettle", "Lamp", "Stool", "Clock", "Radio"];
+  let seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = list => list[Math.floor(random() ** 1.5 * list.length)];
+  const lines = ["order,date,city,item,quantity,amount"];
+  for (let i = 0; i < 20000; i++) { const quantity = 1 + Math.floor(random() ** 3 * 12); lines.push([10001 + i, new Date(Date.UTC(2026, 0, 1 + i % 330)).toISOString().slice(0, 10), pick(cities), pick(items), quantity, (quantity * (12 + random() ** 2 * 90)).toFixed(2)].join(",")); }
+  load(lines.join("\n"), "sample-orders.csv");
+};
+$("query").oninput = apply; $("by").onchange = drawGroups;
+$("sheet").addEventListener("scroll", drawRows, { passive: true }); addEventListener("resize", drawRows);
+RustFrame.events.onFileDrop(report(({ files }) => openGrant(files.find(file => file.isFile))));
+</script>
+</body>
+</html>

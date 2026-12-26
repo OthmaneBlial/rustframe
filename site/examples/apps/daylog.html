@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daylog</title>
+<script type="application/rustframe+json">
+{
+  "id": "daylog", "title": "Daylog", "width": 1040, "height": 700,
+  "permissions": ["files:write"],
+  "database": { "tables": [{
+    "name": "entries",
+    "columns": [
+      { "name": "project", "type": "text", "required": true },
+      { "name": "note", "type": "text", "default": "" },
+      { "name": "start", "type": "integer", "required": true },
+      { "name": "stop", "type": "integer" }
+    ],
+    "indexes": [{ "columns": ["start"] }]
+  }] }
+}
+</script>
+<style>
+/* A railway timetable board for a working day. */
+:root { --night: #12151c; --panel: #1b202b; --line: #343c4d; --text: #f0ede4; --dim: #a3abba; --lamp: #ffb52e; --cond: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+html, body { min-height: 100%; }
+body { background: var(--night); color: var(--text); font: 17px/1.4 var(--cond); padding: 26px 32px; display: grid; gap: 24px; align-content: start; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1 { font-size: 22px; } nav { display: flex; gap: 6px; align-items: center; } #day { min-width: 190px; text-align: center; }
+button, input { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); padding: 8px 14px; }
+button { cursor: pointer; } button:hover { border-color: var(--lamp); } button:disabled { opacity: .35; cursor: default; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+#now { display: grid; grid-template-columns: auto 1fr auto; gap: 14px 26px; align-items: center; padding: 22px 26px; background: var(--panel); border-left: 6px solid var(--lamp); }
+#clock { font-size: clamp(52px, 10vw, 96px); line-height: .95; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--lamp); }
+#now.idle #clock { color: #77839b; } #now.idle { border-color: var(--line); }
+#fields { display: grid; gap: 8px; } #fields input { width: 100%; background: var(--night); } #project { font-size: 24px; font-weight: 700; }
+#go { font-size: 24px; font-weight: 700; padding: 18px 30px; background: var(--lamp); border-color: var(--lamp); color: #1b1300; } #go:hover { background: #ffc65c; }
+#ribbon { position: relative; height: 92px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 24)); border-bottom: 1px solid var(--line); }
+#ribbon b { position: absolute; bottom: 24px; height: 46px; min-width: 3px; border-radius: 2px; background: var(--c); }
+#ribbon b.live { animation: pulse 2s infinite alternate; } @keyframes pulse { to { opacity: .6; } }
+#ribbon small { position: absolute; bottom: 2px; font-size: 13px; color: var(--dim); padding-left: 4px; }
+#ribbon hr { position: absolute; top: 0; bottom: 0; width: 2px; border: 0; background: var(--lamp); }
+#lower { display: grid; grid-template-columns: 1fr 260px; gap: 34px; }
+h2 { font-size: 16px; font-weight: 600; color: var(--dim); margin-bottom: 8px; }
+table { width: 100%; border-collapse: collapse; } td { padding: 9px 12px 9px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; } td:nth-child(3) { width: 60%; } td:last-child { text-align: right; padding: 0; }
+td i { display: inline-block; width: 11px; height: 11px; margin-right: 9px; background: var(--c); } td span { color: var(--dim); } td button { padding: 3px 10px; background: none; border-color: transparent; color: var(--dim); }
+#week div { display: grid; grid-template-columns: 1fr auto; padding: 5px 0; position: relative; } #week div::after { content: ""; grid-column: 1 / -1; height: 5px; width: var(--w); background: var(--c); }
+#empty { color: var(--dim); padding: 14px 0; border-top: 1px solid var(--line); }
+@media (max-width: 760px) { #now, #lower { grid-template-columns: 1fr; } body { padding: 18px; } }
+@media (prefers-reduced-motion: reduce) { #ribbon b.live { animation: none; } }
+</style>
+</head>
+<body>
+<header><h1>Daylog</h1><nav aria-label="Day"><button id="back" aria-label="Previous day">←</button><span id="day" aria-live="polite"></span><button id="next" aria-label="Next day">→</button><button id="export">Export CSV</button></nav></header>
+<section id="now" class="idle" aria-label="Timer"><div id="clock" role="timer">0:00</div><div id="fields"><input id="project" list="projects" placeholder="What are you working on?" aria-label="Project" maxlength="60"><datalist id="projects"></datalist><input id="note" placeholder="Note (optional)" aria-label="Note" maxlength="200"></div><button id="go">Start</button></section>
+<section id="ribbon" aria-hidden="true"></section>
+<section id="lower"><div><h2 id="total"></h2><table><tbody id="list"></tbody></table><p id="empty" hidden></p></div><aside><h2 id="week-total"></h2><div id="week"></div></aside></section>
+<script>
+const { db } = RustFrame, $ = id => document.getElementById(id), DAY = 86400000;
+const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+const COLORS = ["#5cc8a1", "#e8715b", "#7aa7ff", "#e6d05c", "#c79bf0", "#ff9ec2", "#79d3e6", "#b9c777"];
+let entries = [], projects = [], live = null, day = midnight(Date.now());
+
+function midnight(time, offset = 0) { const date = new Date(time); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() + offset); return +date; }
+const color = name => COLORS[Math.max(0, projects.indexOf(name)) % COLORS.length];
+const span = ms => { const minutes = Math.floor(ms / 60000); return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`; };
+const at = time => new Date(time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+/** Time an entry spent inside a window. Entries may cross midnight. */
+const inside = (entry, from, to) => Math.max(0, Math.min(entry.stop ?? Date.now(), to) - Math.max(entry.start, from));
+
+async function refresh() {
+  entries = await db.list("entries", { orderBy: [{ field: "start", direction: "asc" }] });
+  live = entries.findLast(entry => entry.stop == null) ?? null;
+  projects = [...new Set(entries.map(entry => entry.project))]; $("projects").replaceChildren(...projects.map(name => new Option(name)));
+  $("now").classList.toggle("idle", !live); $("go").textContent = live ? "Stop" : "Start";
+  for (const id of ["project", "note"]) { if (live) $(id).value = live[id]; $(id).disabled = !!live; }
+  draw();
+}
+function draw() {
+  const end = midnight(day, 1), length = end - day, today = midnight(Date.now()), shown = entries.filter(entry => inside(entry, day, end) > 0 || entry === live && day === today);
+  $("day").textContent = day === today ? "Today" : new Date(day).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" }); $("next").disabled = day >= today;
+  const blocks = shown.map(entry => { const block = make("b", entry === live ? "live" : ""); block.style.cssText = `left:${Math.max(0, entry.start - day) / length * 100}%;width:${inside(entry, day, end) / length * 100}%;--c:${color(entry.project)}`; return block; });
+  for (let hour = 0; hour < 24; hour += 3) { const mark = make("small", "", `${hour}:00`); mark.style.left = `${hour / 24 * 100}%`; blocks.push(mark); }
+  if (day === today) { const cursor = make("hr"); cursor.style.left = `${(Date.now() - day) / length * 100}%`; blocks.push(cursor); }
+  $("ribbon").replaceChildren(...blocks);
+  $("total").textContent = `${span(shown.reduce((sum, entry) => sum + inside(entry, day, end), 0))} recorded`;
+  $("list").replaceChildren(...shown.toReversed().map(entry => {
+    const row = make("tr"), what = make("td"), chip = make("i"), remove = make("button", "", "Delete"); row.style.setProperty("--c", color(entry.project));
+    what.append(chip, entry.project, make("span", "", entry.note ? `  ${entry.note}` : "")); remove.setAttribute("aria-label", `Delete ${entry.project} at ${at(entry.start)}`);
+    let sure = false; remove.onclick = async () => { if (!sure) { sure = true; remove.textContent = "Sure?"; return; } await db.delete("entries", entry.id); await refresh(); };
+    const last = make("td"); last.append(remove);
+    row.append(make("td", "", `${at(entry.start)} – ${entry.stop ? at(entry.stop) : "now"}`), make("td", "", span(inside(entry, day, end))), what, last); return row;
+  }));
+  $("empty").hidden = shown.length > 0; $("empty").textContent = day === today ? "Nothing yet. Name what you are doing and press Start." : "Nothing recorded this day.";
+  const weekday = (new Date(day).getDay() + 6) % 7, monday = midnight(day, -weekday), sunday = midnight(monday, 7), sums = new Map();
+  for (const entry of entries) { const time = inside(entry, monday, sunday); if (time) sums.set(entry.project, (sums.get(entry.project) || 0) + time); }
+  const ranked = [...sums].sort((a, b) => b[1] - a[1]);
+  $("week-total").textContent = `${span(ranked.reduce((sum, [, time]) => sum + time, 0))} this week`;
+  $("week").replaceChildren(...ranked.map(([name, time]) => { const line = make("div"); line.style.cssText = `--c:${color(name)};--w:${time / ranked[0][1] * 100}%`; line.append(make("span", "", name), make("span", "", span(time))); return line; }));
+}
+function tick() {
+  const time = live ? Date.now() - live.start : 0; $("clock").textContent = span(time);
+  document.title = live ? `${span(time)} ${live.project}` : "Daylog";
+}
+$("go").onclick = async () => {
+  if (live) { await db.update("entries", live.id, { stop: Date.now() }); $("project").value = $("note").value = ""; }
+  else { const project = $("project").value.trim(); if (!project) return $("project").focus(); await db.insert("entries", { project, note: $("note").value.trim(), start: Date.now() }); day = midnight(Date.now()); }
+  await refresh(); tick();
+};
+for (const id of ["project", "note"]) $(id).onkeydown = event => { if (event.key === "Enter") $("go").click(); };
+$("back").onclick = () => { day = midnight(day, -1); draw(); }; $("next").onclick = () => { day = midnight(day, 1); draw(); };
+$("export").onclick = async () => {
+  const quote = value => `"${String(value).replaceAll('"', '""')}"`;
+  const lines = entries.filter(entry => entry.stop).map(entry => [new Date(entry.start).toISOString(), new Date(entry.stop).toISOString(), ((entry.stop - entry.start) / 3600000).toFixed(2), quote(entry.project), quote(entry.note)].join(","));
+  try { await RustFrame.dialog.saveText({ defaultName: "daylog.csv", contents: ["start,stop,hours,project,note", ...lines].join("\r\n") + "\r\n" }); } catch (error) { $("total").textContent = error.message; }
+};
+setInterval(tick, 1000); setInterval(draw, 60000); refresh().then(tick);
+</script>
+</body>
+</html>

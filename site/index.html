@@ -1,238 +1,181 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>RustFrame — Local-first desktop tools in TypeScript</title>
-    <meta name="description" content="Build native macOS, Windows, and Linux workflow tools with TypeScript, embedded SQLite, consent-scoped files, and real installers.">
-    <meta name="theme-color" content="#f2efe5">
-    <meta name="robots" content="index,follow,max-image-preview:large">
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="canonical" href="https://othmaneblial.github.io/rustframe/">
-    <link rel="preload" href="assets/fonts/archivo-black-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/screenshots/research-desk-native.webp" as="image" type="image/webp" fetchpriority="high">
-    <link rel="stylesheet" href="styles.css?v=20260828-2">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="RustFrame — Local-first desktop tools in TypeScript">
-    <meta property="og:description" content="Own the workflow, not a native backend. RustFrame supplies typed SQLite, consent-scoped machine access, and native packaging.">
-    <meta property="og:url" content="https://othmaneblial.github.io/rustframe/">
-    <meta property="og:image" content="https://othmaneblial.github.io/rustframe/assets/social-preview.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="RustFrame local workflow kit: your frontend, their files, one native workflow">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://othmaneblial.github.io/rustframe/assets/social-preview.png">
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "WebSite",
-          "name": "RustFrame",
-          "url": "https://othmaneblial.github.io/rustframe/",
-          "description": "Documentation and downloads for the RustFrame local-first desktop workflow kit."
-        },
-        {
-          "@type": "SoftwareApplication",
-          "name": "RustFrame",
-          "applicationCategory": "DeveloperApplication",
-          "operatingSystem": "macOS, Windows, Linux",
-          "softwareVersion": "0.1.0-rc.4",
-          "description": "A Rust-powered desktop runtime and CLI for frontend teams building local workflow tools with TypeScript, SQLite, scoped files, and native installers.",
-          "url": "https://othmaneblial.github.io/rustframe/",
-          "downloadUrl": "https://github.com/OthmaneBlial/rustframe/releases/tag/v0.1.0-rc.4",
-          "license": "https://github.com/OthmaneBlial/rustframe/blob/main/LICENSE",
-          "codeRepository": "https://github.com/OthmaneBlial/rustframe",
-          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-        }
-      ]
-    }
-    </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'self'">
+<title>RustFrame: turn any HTML file into a desktop app</title>
+<meta name="description" content="Open any HTML file as a real desktop app with its own SQLite database and no network access. One command, no Rust, no build step. Free and open source.">
+<meta name="theme-color" content="#8e3420">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://othmaneblial.github.io/rustframe/">
+<link rel="preload" href="assets/fonts/archivo-black-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="home.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RustFrame: turn any HTML file into a desktop app">
+<meta property="og:description" content="rustframe run app.html. Its own window, its own SQLite database, no network, and a sheet that shows what it can touch before it runs.">
+<meta property="og:url" content="https://othmaneblial.github.io/rustframe/">
+<meta property="og:image" content="https://othmaneblial.github.io/rustframe/assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="An HTML file running as a desktop app inside a red steel frame, with the command rustframe run app.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://othmaneblial.github.io/rustframe/assets/social-preview.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"RustFrame","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Windows, Linux","softwareVersion":"0.2.0","description":"Opens any HTML file as a desktop app with its own SQLite database and no network access, and bundles it into a standalone app.","url":"https://othmaneblial.github.io/rustframe/","downloadUrl":"https://github.com/OthmaneBlial/rustframe/releases/latest","license":"https://github.com/OthmaneBlial/rustframe/blob/main/LICENSE","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
 </head>
-<body class="page-home">
-    <a class="skip-link" href="#main">Skip to content</a>
-    <div class="paper-noise" aria-hidden="true"></div>
+<body>
+<a class="skip" href="#main">Skip to content</a>
 
-    <header class="site-header" data-site-header>
-        <a class="brand" href="index.html">
-            <span class="brand-mark" aria-hidden="true"><i>R</i><i>F</i></span>
-            <span class="brand-copy"><strong>RustFrame</strong><small>Local workflow kit</small></span>
-        </a>
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>
-            <span>Menu</span><i aria-hidden="true"></i>
-        </button>
-        <nav class="site-nav" id="site-nav" aria-label="Primary navigation" data-site-nav>
-            <a href="#why">Why</a><a href="#workflow">Workflow</a><a href="#builder">Builder</a><a href="#security">Security</a>
-            <a href="showcase.html">Showcase</a><a href="docs.html">Docs</a>
-            <a class="nav-github" href="https://github.com/OthmaneBlial/rustframe">GitHub <span aria-hidden="true">↗</span></a>
-        </nav>
-    </header>
+<header class="top">
+  <a class="brand" href="index.html"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 2h28v28H2zm6 6v16h16V8z"/><g fill="#8e3420"><circle cx="5" cy="5" r="1.4"/><circle cx="27" cy="5" r="1.4"/><circle cx="5" cy="27" r="1.4"/><circle cx="27" cy="27" r="1.4"/></g></svg>RustFrame</a>
+  <nav aria-label="Main">
+    <a href="#try">Try it</a>
+    <a href="#examples">Examples</a>
+    <a href="#compare">Compare</a>
+    <a href="docs.html?doc=html-apps">Docs</a>
+    <a class="star" href="https://github.com/OthmaneBlial/rustframe">Star on GitHub</a>
+  </nav>
+</header>
 
-    <main id="main">
-        <section class="hero section-shell">
-            <div class="hero-copy">
-                <div class="release-stamp"><span>Public RC</span><strong>0.1.0-rc.4</strong><small>macOS · Windows · Linux</small></div>
-                <p class="section-kicker">Rust-powered. Frontend-owned.</p>
-                <h1>Your frontend.<br><em>Their files.</em><br>One native workflow.</h1>
-                <p class="hero-lede">Build local desktop tools in TypeScript or JavaScript. RustFrame owns typed SQLite, consent-scoped machine access, the native window, and real installers—until you decide to eject.</p>
-                <div class="hero-actions">
-                    <a class="button button-ink" href="#install"><span>Install RustFrame</span><b aria-hidden="true">↓</b></a>
-                    <a class="button button-paper" href="https://github.com/OthmaneBlial/rustframe/releases/tag/v0.1.0-rc.4"><span>Explore the framework RC</span><b aria-hidden="true">↗</b></a>
-                </div>
-                <p><a href="demo.html">See the native demonstration →</a> · <a href="explainer.html">Watch the narrated explainer →</a></p>
-                <p class="release-note"><strong>RC status:</strong> Framework CLI artifacts are public. The initial npm frontend package and signed Research Desk downloads remain open release gates.</p>
-            </div>
+<main id="main">
+<section class="hero">
+  <div class="pitch">
+    <h1>Any HTML file, a&nbsp;real desktop app</h1>
+    <p>RustFrame opens it in its own window, gives it a SQLite database on your disk, and keeps the network off. You see what it can touch before it runs.</p>
+    <div class="command"><code>rustframe run app.html</code><button type="button" data-copy="rustframe run app.html">Copy</button></div>
+    <p class="actions"><a class="solid" href="#install">Install RustFrame</a><a class="line" href="#try">Try it on this page</a></p>
+    <p class="fine">Free and MIT licensed. macOS, Windows and Linux. No Rust, no Node.js, no build.</p>
+  </div>
+  <div class="girder">
+    <img class="app" src="assets/screenshots/native/sift.webp" width="1024" height="674" fetchpriority="high" alt="Sift, a CSV explorer written as one HTML file, open in a macOS window with 20,000 rows">
+    <img class="sheet" src="assets/screenshots/native/sheet.webp" width="520" height="672" alt="The permission sheet: Marginalia can keep its own SQLite database and read files you pick. It cannot use the internet.">
+  </div>
+</section>
 
-            <div class="hero-proof" aria-label="RustFrame command to desktop workflow">
-                <div class="proof-window proof-terminal">
-                    <div class="window-bar"><span class="window-dots" aria-hidden="true">● ● ●</span><strong>TERMINAL / EXAMPLE</strong></div>
-                    <div class="terminal-lines" aria-label="Example RustFrame commands">
-                        <p><span>$</span> rustframe new evidence-desk</p><p><span>✓</span> Vite + TypeScript</p>
-                        <p><span>✓</span> SQLite types generated</p><p><span>✓</span> capability policy validated</p>
-                        <p class="terminal-active"><span>$</span> rustframe dev<i aria-hidden="true"></i></p>
-                    </div>
-                </div>
-                <figure class="proof-window proof-app">
-                    <div class="window-bar"><span class="window-dots" aria-hidden="true">● ● ●</span><strong>RESEARCH DESK / LOCAL</strong></div>
-                    <img src="assets/screenshots/research-desk-native.webp" width="2560" height="1426" alt="Research Desk indexing and reviewing local documents in a native desktop window" fetchpriority="high">
-                </figure>
-                <div class="proof-seal" aria-hidden="true"><span>NO</span><strong>APP-OWNED</strong><span>RUST</span></div>
-            </div>
-        </section>
+<section class="try" id="try">
+  <div class="intro">
+    <h2>Paste a file. See what it asks for. Open it.</h2>
+    <p>Pick an example or paste your own. Nothing you type here leaves the page.</p>
+  </div>
+  <div class="bench">
+    <div class="source">
+      <div class="files" role="group" aria-label="Load a file">
+        <button type="button" data-file="pocket" aria-pressed="true">pocket.html</button>
+        <button type="button" data-file="recall">recall.html</button>
+        <button type="button" data-file="sift">sift.html</button>
+        <button type="button" data-file="daylog">daylog.html</button>
+        <button type="button" data-file="marginalia">marginalia.html</button>
+        <label class="pick">Open yours<input type="file" id="own" accept=".html,.htm,text/html"></label>
+      </div>
+      <label class="hidden" for="code">HTML source</label>
+      <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off">&lt;!doctype html&gt;</textarea>
+    </div>
+    <div class="window">
+      <div class="bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><b id="window-title">pocket.html</b><button type="button" id="stop" hidden>Close app</button></div>
+      <div class="screen" id="screen">
+        <div class="ask" id="ask" aria-live="polite"><p>Loading the example…</p></div>
+      </div>
+    </div>
+  </div>
+  <p class="fine">This page runs a stand-in: records stay in memory and vanish when you close the app. The desktop version saves to SQLite, uses your system's file dialogs, and enforces every rule outside the page.</p>
+</section>
 
-        <section class="signal-rail" aria-label="RustFrame core signals">
-            <p><span>01</span> Embedded SQLite</p><p><span>02</span> Opaque file grants</p>
-            <p><span>03</span> Window capabilities</p><p><span>04</span> Native installers</p><p><span>05</span> Explicit eject</p>
-        </section>
+<section class="uses" id="examples">
+  <h2>Five tools you can keep, each one a single file</h2>
+  <article class="wide">
+    <img src="assets/screenshots/native/marginalia.webp" width="1024" height="674" loading="lazy" alt="Marginalia showing a page of Markdown with two handwritten-style notes in the margin">
+    <div><h3>Marginalia</h3><p>Reads a folder of Markdown like a book and keeps your notes in the margin. It can read the folder you pick and nothing else.</p><a href="https://github.com/OthmaneBlial/rustframe/blob/main/examples/html/marginalia.html">marginalia.html</a></div>
+  </article>
+  <div class="pairs">
+    <article><img src="assets/screenshots/native/pocket.webp" width="980" height="674" loading="lazy" alt="Pocket showing a month of spending beside a paper receipt"><h3>Pocket</h3><p>Monthly spending with a limit for each category. It asks for no access at all.</p><a href="https://github.com/OthmaneBlial/rustframe/blob/main/examples/html/pocket.html">pocket.html</a></article>
+    <article><img src="assets/screenshots/native/daylog.webp" width="1024" height="674" loading="lazy" alt="Daylog showing five blocks of work on a day's timeline"><h3>Daylog</h3><p>A time tracker for people who bill by the hour. Exports a CSV when the invoice is due.</p><a href="https://github.com/OthmaneBlial/rustframe/blob/main/examples/html/daylog.html">daylog.html</a></article>
+    <article><img src="assets/screenshots/native/recall.webp" width="900" height="674" loading="lazy" alt="Recall showing an index card that reads Ulaanbaatar"><h3>Recall</h3><p>Flashcards that come back just before you forget them. Paste or import a list to start.</p><a href="https://github.com/OthmaneBlial/rustframe/blob/main/examples/html/recall.html">recall.html</a></article>
+    <article><img src="assets/screenshots/native/sift.webp" width="1024" height="674" loading="lazy" alt="Sift showing orders above 300 counted by city"><h3>Sift</h3><p>Opens a CSV too big for a spreadsheet, then filters, sorts and counts it.</p><a href="https://github.com/OthmaneBlial/rustframe/blob/main/examples/html/sift.html">sift.html</a></article>
+  </div>
+</section>
 
-        <section class="why section-shell" id="why">
-            <header class="section-heading reveal">
-                <p class="section-kicker">The missing middle</p>
-                <h2>A browser tab is too small.<br>A native backend is too much.</h2>
-                <p>RustFrame sits between them: a deliberately bounded native substrate for applications whose value lives in local structured data, user-selected files, and repeatable machine workflows.</p>
-            </header>
-            <div class="use-case-grid">
-                <article class="use-case-card reveal"><span>01 / Research</span><h3>Evidence desks</h3><p>Index documents, search locally, annotate findings, and keep focused reader windows synchronized.</p><code>files + search + notes</code></article>
-                <article class="use-case-card reveal"><span>02 / Review</span><h3>Media queues</h3><p>Attach a user-approved library, track decisions in SQLite, and export a portable review trail.</p><code>grants + records + export</code></article>
-                <article class="use-case-card reveal"><span>03 / Operations</span><h3>Offline workbenches</h3><p>Ship a focused queue, catalog, runbook, or internal console without operating a mandatory server.</p><code>schema + jobs + package</code></article>
-            </div>
-        </section>
+<section class="give">
+  <div>
+    <h2>Send it to someone who has never heard of RustFrame</h2>
+    <p>One command makes a standalone app. They double-click it. It still shows them what it can touch the first time, and it keeps their data on their computer.</p>
+    <div class="command"><code>rustframe bundle app.html</code><button type="button" data-copy="rustframe bundle app.html">Copy</button></div>
+  </div>
+  <dl>
+    <div><dt>macOS</dt><dd>An <code>.app</code> and a zip. Not notarized, so the first launch needs a yes in System Settings.</dd></div>
+    <div><dt>Windows</dt><dd>One <code>.exe</code>. Not signed, so SmartScreen asks first.</dd></div>
+    <div><dt>Linux</dt><dd>One executable. Needs WebKitGTK 4.1.</dd></div>
+  </dl>
+</section>
 
-        <section class="workflow section-shell" id="workflow">
-            <header class="section-heading section-heading-side reveal">
-                <div><p class="section-kicker">One contract, end to end</p><h2>Model the work.<br>RustFrame carries it.</h2></div>
-                <p>You own ordinary frontend code and the product experience. RustFrame owns the repeatable native substrate and keeps it visible in one versioned manifest.</p>
-            </header>
-            <div class="workflow-track">
-                <article class="workflow-step reveal"><span>01</span><div><strong>Declare</strong><h3>Schema + capabilities</h3><p>Define tables, windows, permissions, file roots, commands, and package identity as reviewable source.</p></div><code>rustframe.json</code></article>
-                <article class="workflow-step reveal"><span>02</span><div><strong>Generate</strong><h3>Typed SQLite APIs</h3><p>Record, insert, update, and table-map types stay deterministic and CI-checkable.</p></div><code>rustframe codegen</code></article>
-                <article class="workflow-step reveal"><span>03</span><div><strong>Develop</strong><h3>Vite + native window</h3><p>One process supervisor runs the frontend and hidden native runner together.</p></div><code>rustframe dev</code></article>
-                <article class="workflow-step reveal"><span>04</span><div><strong>Prove</strong><h3>Validate the boundary</h3><p>Unknown permissions, unsafe paths, weak CSPs, and stale generated types fail before shipping.</p></div><code>rustframe validate</code></article>
-                <article class="workflow-step reveal"><span>05</span><div><strong>Ship</strong><h3>Host-native packages</h3><p>Create DMG, MSI, NSIS, AppImage, and Debian output with checksums and metadata.</p></div><code>rustframe package</code></article>
-            </div>
-        </section>
+<section class="assistant">
+  <h2>Let your AI assistant write the app</h2>
+  <div>
+    <p>Paste this into Claude, ChatGPT, Gemini or your editor, then finish the last line. Coding agents can also install <a href="https://github.com/OthmaneBlial/rustframe/tree/main/skills/rustframe-html-app">the skill</a>.</p>
+    <pre id="prompt" tabindex="0" aria-label="Prompt to paste">Write a desktop app as one HTML file for RustFrame. First read https://othmaneblial.github.io/rustframe/llms.txt and follow it. If you cannot open links, tell me and I will paste it.
+Keep all CSS and JavaScript in the file: the app has no network. Save data with window.RustFrame.db. Ask for file access only if the app needs it.
+Give me the complete file, then tell me what it can access and why.
+The app: </pre>
+    <button type="button" class="solid" data-copy-from="prompt">Copy the prompt</button>
+  </div>
+</section>
 
-        <section class="schema-lab section-shell" id="builder">
-            <header class="section-heading section-heading-side reveal">
-                <div><p class="section-kicker">Schema in. Types out.</p><h2>Edit a real RustFrame data contract.</h2></div>
-                <p>This browser tool mirrors the CLI’s deterministic TypeScript generator. Its golden fixture is checked against the Rust implementation in the test suite.</p>
-            </header>
-            <div class="schema-workbench reveal" data-schema-lab>
-                <section class="schema-editor">
-                    <div class="workbench-bar"><strong>data/schema.json</strong><span data-schema-status role="status">Loading verified example…</span></div>
-                    <label class="sr-only" for="schema-input">RustFrame database schema JSON</label>
-                    <textarea id="schema-input" data-schema-input spellcheck="false" autocomplete="off"></textarea>
-                    <div class="schema-actions"><button type="button" class="button button-paper" data-schema-reset>Reset example</button><button type="button" class="button button-signal" data-starter-download disabled>Download generated starter ↓</button></div>
-                    <p class="lab-disclosure">The ZIP is generated locally in your browser. It includes this schema, matching types, a minimal Vite app, and the current RC dependency. npm installation remains gated until the first public <code>rustframe-api</code> publication.</p>
-                </section>
-                <section class="type-preview">
-                    <div class="workbench-bar"><strong>src/rustframe.generated.ts</strong><span>read-only output</span></div>
-                    <pre><code data-types-output>Waiting for a valid schema…</code></pre>
-                </section>
-            </div>
-        </section>
+<section class="compare" id="compare">
+  <h2>Where it fits, and where something else is better</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Comparison table">
+  <table>
+    <thead><tr><th scope="col">Tool</th><th scope="col">You start with</th><th scope="col">The network</th><th scope="col">Saving data</th><th scope="col">Other people need</th><th scope="col">Pick it when</th></tr></thead>
+    <tbody>
+      <tr class="us"><th scope="row">RustFrame</th><td>An HTML file</td><td>Off. The user can switch on a site</td><td>SQLite, built in</td><td>Nothing extra on macOS and Windows 11. WebKitGTK on Linux</td><td>You have a file and want an app you can keep or send</td></tr>
+      <tr><th scope="row"><a href="https://withcapsule.app">Capsule</a></th><td>An HTML file</td><td>Off</td><td>SQLite, inside the document</td><td>Capsule, or a browser</td><td>App and data should travel together as one document</td></tr>
+      <tr><th scope="row"><a href="https://pake.run">Pake</a></th><td>A website address</td><td>On</td><td>Whatever the site does</td><td>Nothing extra</td><td>You want an existing website in its own window</td></tr>
+      <tr><th scope="row"><a href="https://tauri.app">Tauri</a></th><td>A project with a Rust side</td><td>The developer decides</td><td>A SQL plugin</td><td>Nothing extra</td><td>You need native features, mobile, or a mature ecosystem</td></tr>
+      <tr><th scope="row"><a href="https://www.electronjs.org">Electron</a></th><td>A Node.js project</td><td>The developer decides</td><td>A library you choose</td><td>Nothing extra. The app carries Chromium</td><td>It must look identical everywhere, or needs npm packages</td></tr>
+      <tr><th scope="row"><a href="https://electrobun.dev">Electrobun</a></th><td>A TypeScript project</td><td>The developer decides</td><td>A library you choose</td><td>Nothing extra</td><td>You want a TypeScript backend and small updates</td></tr>
+      <tr><th scope="row"><a href="https://docs.deno.com/runtime/desktop/">Deno desktop</a></th><td>A Deno project or script</td><td>The developer decides</td><td>A library you choose</td><td>Nothing extra</td><td>You already have a Deno, Next.js or Astro app</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="fine">Checked against each project's own site and documentation on 26 December 2026. <a href="https://github.com/OthmaneBlial/rustframe/issues">Tell us</a> if something has changed.</p>
+</section>
 
-        <section class="security section-shell" id="security">
-            <div class="security-copy reveal">
-                <p class="section-kicker">Least privilege you can explain</p><h2>The frontend never gets a master key.</h2>
-                <p>A person chooses a folder. RustFrame returns an opaque grant. Every read, write, watch, dialog, database call, command, and window action is authorized inside native IPC.</p>
-                <ul class="check-list"><li><span>✓</span> per-window permissions</li><li><span>✓</span> revocable file grants</li><li><span>✓</span> bounded command arguments and output</li><li><span>✓</span> rate, size, timeout, and traversal limits</li><li><span>✓</span> no telemetry by default</li></ul>
-                <a class="text-link" href="docs.html?doc=threat-model">Read the threat model <span aria-hidden="true">→</span></a>
-            </div>
+<section class="install" id="install">
+  <div>
+    <h2>Install it, then open a file</h2>
+    <p>The installer downloads a ready-made program and adds it to your path. It does not install Rust, and RustFrame sends no telemetry.</p>
+    <p><a href="https://github.com/OthmaneBlial/rustframe/releases/latest">All downloads and checksums</a></p>
+  </div>
+  <div class="ways">
+    <div role="tablist" aria-label="System">
+      <button type="button" role="tab" id="tab-unix" aria-controls="way-unix" aria-selected="true">macOS and Linux</button>
+      <button type="button" role="tab" id="tab-windows" aria-controls="way-windows" aria-selected="false" tabindex="-1">Windows</button>
+      <button type="button" role="tab" id="tab-source" aria-controls="way-source" aria-selected="false" tabindex="-1">From source</button>
+    </div>
+    <div role="tabpanel" id="way-unix" aria-labelledby="tab-unix"><pre tabindex="0"><code>curl --proto '=https' --tlsv1.2 -LsSf https://github.com/OthmaneBlial/rustframe/releases/latest/download/rustframe-cli-installer.sh | sh</code></pre><button type="button" data-copy-from="way-unix">Copy</button></div>
+    <div role="tabpanel" id="way-windows" aria-labelledby="tab-windows" hidden><pre tabindex="0"><code>powershell -ExecutionPolicy Bypass -c "irm https://github.com/OthmaneBlial/rustframe/releases/latest/download/rustframe-cli-installer.ps1 | iex"</code></pre><button type="button" data-copy-from="way-windows">Copy</button></div>
+    <div role="tabpanel" id="way-source" aria-labelledby="tab-source" hidden><pre tabindex="0"><code>cargo install --git https://github.com/OthmaneBlial/rustframe rustframe-cli --locked</code></pre><button type="button" data-copy-from="way-source">Copy</button></div>
+    <p>Then try a real one: save <a href="examples/apps/pocket.html" download>pocket.html</a> and run</p>
+    <pre tabindex="0"><code>rustframe run pocket.html</code></pre>
+  </div>
+</section>
 
-            <div class="policy-lab reveal" data-policy-lab>
-                <div class="lab-head"><span>CAPABILITY LAB</span><strong>main window</strong><small>interactive</small></div>
-                <div class="lab-body">
-                    <fieldset>
-                        <legend>Toggle effective permissions</legend>
-                        <label><input type="checkbox" value="db:read" checked data-capability-control><span>Read SQLite</span></label>
-                        <label><input type="checkbox" value="db:write" checked data-capability-control><span>Write SQLite</span></label>
-                        <label><input type="checkbox" value="fs:grants:read" checked data-capability-control><span>Read chosen folder</span></label>
-                        <label><input type="checkbox" value="fs:grants:write" data-capability-control><span>Write chosen folder</span></label>
-                        <label><input type="checkbox" value="shell:index-workspace" data-capability-control><span>Run bounded indexer</span></label>
-                    </fieldset>
-                    <div class="policy-output">
-                        <p><span>effective policy</span><strong data-policy-count>3 permissions</strong></p>
-                        <pre><code data-policy-output></code></pre><div class="risk-meter"><i data-risk-meter></i></div><small data-risk-label>narrow local policy</small>
-                    </div>
-                </div>
-            </div>
-        </section>
+<section class="limits">
+  <h2>What to know first</h2>
+  <ul>
+    <li><b>It is young.</b> Version 0.2, one maintainer. The API may change before 1.0, and the changelog says when it does.</li>
+    <li><b>A site you allow can receive data.</b> The sheet says so. Leave sites off for files you did not write.</li>
+    <li><b>The window is your system's browser engine.</b> Pages can look slightly different on each system, and engine bugs are out of our hands. The <a href="docs.html?doc=threat-model">threat model</a> lists what is and is not covered.</li>
+    <li><b>Bigger than one file?</b> <code>rustframe new</code> makes a <a href="docs.html?doc=getting-started">full TypeScript project</a> with migrations and installers. That path needs Rust. <a href="showcase.html">See what it builds</a>.</li>
+  </ul>
+</section>
+</main>
 
-        <section class="flagship section-shell">
-            <div class="flagship-visual reveal">
-                <figure><img src="assets/screenshots/research-desk-native.webp" width="2560" height="1426" loading="lazy" alt="Research Desk local archive, review queue, and document preview"></figure>
-                <div class="visual-caption"><span>FLAGSHIP / 01</span><strong>Research Desk</strong><small>Built only with public RustFrame APIs</small></div>
-            </div>
-            <div class="flagship-copy reveal">
-                <p class="section-kicker">A real workflow, not a toy counter</p><h2>Choose a folder.<br>Build a research memory.</h2>
-                <p>Research Desk watches Markdown and text files, indexes them without Python, stores review state locally, synchronizes reader windows, exports queues, and protects recovery with SQLite backup and restore.</p>
-                <div class="fact-grid"><p><strong>0</strong><span>required servers</span></p><p><strong>3</strong><span>native hosts</span></p><p><strong>1</strong><span>public API surface</span></p></div>
-                <div class="button-row"><a class="button button-ink" href="https://github.com/OthmaneBlial/rustframe/releases/tag/v0.1.0-rc.4">View framework RC <b aria-hidden="true">↗</b></a><a class="text-link" href="benchmarks.html">Read the benchmark receipt →</a><a class="text-link" href="https://github.com/OthmaneBlial/rustframe/tree/main/apps/research-desk">Inspect the source →</a></div>
-            </div>
-        </section>
-
-        <section class="comparison section-shell">
-            <header class="section-heading reveal"><p class="section-kicker">Choose honestly</p><h2>Use the smallest tool that owns your actual problem.</h2><p>RustFrame wins by being opinionated, not by pretending to have the broadest desktop ecosystem.</p></header>
-            <div class="comparison-table-wrap reveal"><table class="comparison-table"><thead><tr><th>Need</th><th class="is-rustframe">RustFrame</th><th>Tauri</th><th>Electron</th><th>Browser / PWA</th></tr></thead><tbody>
-                <tr><th>App-owned native backend</th><td class="is-rustframe"><strong>No</strong> until eject</td><td>Usually Rust</td><td>Node main process</td><td>None</td></tr>
-                <tr><th>Typed embedded data by default</th><td class="is-rustframe"><strong>Yes</strong> · SQLite</td><td>Compose plugins</td><td>Choose a library</td><td>Browser storage</td></tr>
-                <tr><th>Consent-scoped local files</th><td class="is-rustframe"><strong>Opaque grants</strong></td><td>Capability/plugin scopes</td><td>App-defined IPC</td><td>Limited picker APIs</td></tr>
-                <tr><th>Native API breadth</th><td class="is-rustframe">Intentionally small</td><td><strong>Broad</strong></td><td><strong>Broad</strong></td><td>Limited</td></tr>
-                <tr><th>Best fit</th><td class="is-rustframe">Local workbenches</td><td>Custom native apps</td><td>Large JS desktop apps</td><td>Connected products</td></tr>
-            </tbody></table></div>
-            <a class="text-link" href="docs.html?doc=choosing-rustframe">Read the complete chooser →</a>
-        </section>
-
-        <section class="install section-shell" id="install">
-            <div class="install-copy reveal"><p class="section-kicker">Start from an empty folder</p><h2>Install once.<br>Create anywhere.</h2><p>Use the prebuilt CLI for the shortest path. Rust and the host WebView toolchain are still required to compile the stock native runner.</p><ol><li><span>1</span>Install the CLI</li><li><span>2</span>Run <code>rustframe doctor</code></li><li><span>3</span>Create and open your workflow</li></ol></div>
-            <div class="command-workbench reveal">
-                <div class="command-tabs" role="tablist" aria-label="Install method"><button type="button" role="tab" aria-selected="true" data-command-tab="unix">macOS / Linux</button><button type="button" role="tab" aria-selected="false" data-command-tab="windows">Windows</button><button type="button" role="tab" aria-selected="false" data-command-tab="source">From source</button></div>
-                <div class="command-panel" role="tabpanel" data-command-panel="unix"><pre><code>curl --proto '=https' --tlsv1.2 -LsSf \
-  https://github.com/OthmaneBlial/rustframe/releases/download/v0.1.0-rc.4/rustframe-cli-installer.sh | sh</code></pre><button type="button" data-copy>Copy</button></div>
-                <div class="command-panel" role="tabpanel" data-command-panel="windows" hidden><pre><code>powershell -ExecutionPolicy Bypass -c "irm https://github.com/OthmaneBlial/rustframe/releases/download/v0.1.0-rc.4/rustframe-cli-installer.ps1 | iex"</code></pre><button type="button" data-copy>Copy</button></div>
-                <div class="command-panel" role="tabpanel" data-command-panel="source" hidden><pre><code>cargo install --git https://github.com/OthmaneBlial/rustframe \
-  --tag v0.1.0-rc.4 rustframe-cli --locked</code></pre><button type="button" data-copy>Copy</button></div>
-                <div class="next-command"><span>Then</span><code>rustframe doctor &amp;&amp; rustframe new my-tool</code></div>
-                <p class="registry-warning"><strong>RC registry note:</strong> dependency installation becomes public after the initial <code>rustframe-api</code> npm publication.</p>
-            </div>
-        </section>
-
-        <section class="docs-gateway section-shell">
-            <header class="section-heading section-heading-side reveal"><div><p class="section-kicker">Read only what you need</p><h2>From first window to trusted package.</h2></div><a class="button button-paper" href="docs.html">Open all documentation <b aria-hidden="true">→</b></a></header>
-            <div class="docs-card-grid" id="featured-docs" aria-live="polite"></div>
-        </section>
-
-        <section class="closing-cta section-shell reveal"><p class="section-kicker">Build the workflow. Keep the data.</p><h2>The desktop can be local<br>without becoming low-level.</h2><div><a class="button button-signal" href="#install">Install RustFrame ↓</a><a class="button button-line" href="https://github.com/OthmaneBlial/rustframe">Star or contribute on GitHub ↗</a></div></section>
-    </main>
-
-    <footer class="site-footer">
-        <a class="brand footer-brand" href="index.html"><span class="brand-mark" aria-hidden="true"><i>R</i><i>F</i></span><span class="brand-copy"><strong>RustFrame</strong><small>MIT licensed · no telemetry by default</small></span></a>
-        <div><a href="docs.html">Docs</a><a href="showcase.html">Showcase</a><a href="https://github.com/OthmaneBlial/rustframe/blob/main/SECURITY.md">Security</a><a href="https://github.com/OthmaneBlial/rustframe/releases">Releases</a></div>
-        <p>RustFrame is an early release candidate. Platform and signing boundaries are stated explicitly in every release.</p>
-    </footer>
-    <script src="codegen.js"></script>
-    <script src="app.js?v=20260828-2"></script>
+<footer>
+  <p><b>RustFrame</b> is free software under the MIT license.</p>
+  <nav aria-label="More"><a href="docs.html">Documentation</a><a href="showcase.html">Showcase</a><a href="benchmarks.html">Benchmarks</a><a href="llms.txt">llms.txt</a><a href="https://github.com/OthmaneBlial/rustframe/blob/main/SECURITY.md">Security</a><a href="https://github.com/OthmaneBlial/rustframe/releases">Releases</a></nav>
+</footer>
+<script src="home.js" defer></script>
 </body>
 </html>

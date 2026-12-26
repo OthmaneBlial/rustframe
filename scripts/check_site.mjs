@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const siteRoot = path.join(repoRoot, "site");
@@ -65,10 +65,11 @@ for (const page of htmlPages) {
   }
 }
 
-const css = read("styles.css");
-for (const match of css.matchAll(/url\(["']?([^"')]+)["']?\)/gi)) {
-  const resolved = localPath(match[1], "styles.css");
-  if (resolved && !fs.existsSync(resolved)) fail(`styles.css: missing asset ${match[1]}`);
+for (const sheet of ["styles.css", "home.css"]) {
+  for (const match of read(sheet).matchAll(/url\(["']?([^"')]+)["']?\)/gi)) {
+    const resolved = localPath(match[1], sheet);
+    if (resolved && !fs.existsSync(resolved)) fail(`${sheet}: missing asset ${match[1]}`);
+  }
 }
 
 const showcase = JSON.parse(read("showcase.json"));
@@ -122,17 +123,12 @@ if (fs.statSync(path.join(siteRoot, "assets/screenshots/research-desk.webp")).si
   fail("research-desk.webp exceeds the 250 KB proof-image budget");
 }
 
-await import(pathToFileURL(path.join(siteRoot, "codegen.js")));
-const codegen = globalThis.RustFrameSiteTools;
-const exampleSchema = JSON.parse(read("examples/schema.json"));
-const expectedTypes = read("examples/rustframe.generated.ts");
-if (!codegen || codegen.renderTypescript(exampleSchema) !== expectedTypes) {
-  fail("codegen.js: browser output does not match the CLI-owned golden fixture");
-} else {
-  const starterZip = codegen.buildStarterZip(exampleSchema);
-  if (starterZip.length < 1024 || starterZip[0] !== 0x50 || starterZip[1] !== 0x4b) {
-    fail("codegen.js: generated starter is not a valid ZIP payload");
-  }
+const skill = fs.readFileSync(path.join(repoRoot, "skills/rustframe-html-app/SKILL.md"), "utf8");
+if (!read("llms.txt").includes(skill.slice(skill.indexOf("Produce one"), skill.indexOf("## Rules")))) fail("llms.txt is stale; run scripts/sync_site_docs.sh");
+for (const file of fs.readdirSync(path.join(repoRoot, "examples/html"))) {
+  if (!file.endsWith(".html")) continue;
+  const source = fs.readFileSync(path.join(repoRoot, "examples/html", file), "utf8");
+  if (!fs.existsSync(path.join(siteRoot, "examples/apps", file)) || read(`examples/apps/${file}`) !== source) fail(`examples/apps/${file} is stale; run scripts/sync_site_docs.sh`);
 }
 
 if (errors.length) {

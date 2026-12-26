@@ -3637,7 +3637,7 @@ dependencies = [
 
 [[package]]
 name = "rustframe-cli"
-version = "0.1.0-rc.4"
+version = "0.2.0"
 dependencies = [
  "cargo-packager",
  "clap",
@@ -3655,7 +3655,7 @@ dependencies = [
 
 [[package]]
 name = "rustframe-runtime"
-version = "0.1.0-rc.4"
+version = "0.2.0"
 dependencies = [
  "arboard",
  "base64 0.23.1",
