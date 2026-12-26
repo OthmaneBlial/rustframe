@@ -354,7 +354,14 @@ fn readme(name: &str, manager: PackageManager) -> String {
 }
 
 fn install(root: &Path, manager: PackageManager) -> Result<(), String> {
-    let status = Command::new(manager.as_str())
+    // On Windows npm, pnpm and yarn are .cmd files, which only the command shell finds by bare name.
+    #[cfg(windows)]
+    let mut command = Command::new("cmd");
+    #[cfg(windows)]
+    command.args(["/C", manager.as_str()]);
+    #[cfg(not(windows))]
+    let mut command = Command::new(manager.as_str());
+    let status = command
         .arg("install")
         .current_dir(root)
         .status()

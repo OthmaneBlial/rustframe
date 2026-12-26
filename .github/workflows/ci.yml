@@ -44,6 +44,22 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
         run: cargo test --workspace --all-targets
+      - name: Create, install and build a new project
+        shell: bash
+        env:
+          RUSTFRAME_RUNTIME_PATH: ${{ github.workspace }}/crates/rustframe
+        run: |
+          set -euo pipefail
+          cargo build -p rustframe-cli
+          cli="$PWD/target/debug/rustframe"
+          scratch="$(mktemp -d)"
+          (cd "$scratch" && "$cli" new standalone --template vanilla-ts --package-manager npm --install)
+          "$cli" --project "$scratch/standalone" build
+          RUSTFRAME_SMOKE_TEST=1 \
+            RUSTFRAME_SMOKE_OUTPUT="$scratch/smoke.json" \
+            RUSTFRAME_SMOKE_DATA_DIR="$scratch/smoke-data" \
+            "$scratch/standalone/target/rustframe/native/release/standalone"
+          test -s "$scratch/smoke.json"
 
   frontend-and-standalone:
     name: Frontend API and standalone project
