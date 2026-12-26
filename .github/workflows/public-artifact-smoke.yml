@@ -72,7 +72,8 @@ jobs:
           runner=()
           if [[ "$RUNNER_OS" == "Linux" ]]; then runner=(dbus-run-session -- xvfb-run -a); fi
           if [[ "$RUNNER_OS" == "Windows" ]]; then cli="$(cygpath -w "$cli")"; [[ "$cli" == *.exe ]] || cli="$cli.exe"; fi
-          "${runner[@]}" node checks/scripts/verify_html_apps.mjs --cli "$cli" --output html-apps.json
+          # macOS ships bash 3.2, where an empty array counts as unset.
+          ${runner[@]+"${runner[@]}"} node checks/scripts/verify_html_apps.mjs --cli "$cli" --output html-apps.json
 
       - name: Keep the measurements
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
