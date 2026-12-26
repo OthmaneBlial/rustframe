@@ -4,6 +4,10 @@ All notable RustFrame changes are documented here. RustFrame follows [Semantic V
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+RustFrame now runs any HTML file as a desktop app, with nothing to compile. Vite projects made with `rustframe new` keep working as before.
+
 ### Added
 
 - `rustframe run app.html` opens an HTML file or folder in a native window from a prebuilt player. It needs no Rust, Node.js or build step, saves data in SQLite, and keeps files and the network closed.
@@ -14,6 +18,8 @@ All notable RustFrame changes are documented here. RustFrame follows [Semantic V
 - CI opens real windows on macOS, Windows and Linux to test persistence, denied access and bundles.
 - `rustframe doctor` names the Linux display session, and the JSON report adds `host.displaySession`.
 - Five example apps in `examples/html`, each a single HTML file.
+- A skill, a prompt and `llms.txt` that teach AI assistants to write valid apps.
+- `scripts/verify_standalone.mjs` builds every starter outside the repository and times each step.
 
 ### Changed
 
@@ -29,20 +35,15 @@ All notable RustFrame changes are documented here. RustFrame follows [Semantic V
 ### Fixed
 
 - AppImage packaging works again with current `appimagetool`, which refuses the file mode `cargo-packager` uses.
-- HTML app windows stay hidden until their page is ready, instead of flashing white.
+- HTML app windows stay hidden until their page has loaded, so a blank window no longer shows first.
 - TypeScript starters include a `tsconfig.json` and pass `npm run typecheck`; generated table types now satisfy the frontend API.
 - The Svelte starter uses the Svelte 5 `mount` API.
 - Missing restore inputs fail without creating empty SQLite files; backup and restore sources open read-only.
-
 - Research Desk limits the archive and search results to the active workspace without deleting other workspaces' records, and keeps the selected document within the visible results.
 - Search retains keyboard focus while asynchronous native results update the workbench.
 - Reader windows use explicit `reader-<document-id>` identifiers matching their declared permissions; reopening the same reader focuses its existing window.
 - The workbench masthead uses a compact title so the first-run controls remain visible on laptop screens.
-- Public quickstart CI now fails when the exact npm API version is missing, including release candidates; CLI-only checks cannot stand in for complete installation.
-
-### Added
-
-- A repeatable local-tarball standalone verification script with per-step timings and explicit separation from registry-only release evidence.
+- The public quickstart check installs only released files and tests `run`, `bundle` and a full project on three systems.
 
 ## [0.1.0-rc.4] - 2026-09-08
 
@@ -117,7 +118,8 @@ All notable RustFrame changes are documented here. RustFrame follows [Semantic V
 
 - Repository-relative generated runner dependencies and the `apps/` parent-directory requirement.
 
-[Unreleased]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.4...HEAD
+[Unreleased]: https://github.com/OthmaneBlial/rustframe/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.4...v0.2.0
 [0.1.0-rc.4]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.3...v0.1.0-rc.4
 [0.1.0-rc.3]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.2...v0.1.0-rc.3
 [0.1.0-rc.2]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.1...v0.1.0-rc.2

@@ -99,14 +99,6 @@ const DOCS = {
         source: "docs/validation/roadmap-execution.md",
         path: "docs/validation/roadmap-execution.md",
     },
-    "release-notes-draft": {
-        title: "Local release preparation",
-        navLabel: "Release preparation",
-        section: "operations",
-        summary: "Unreleased fixes, local artifacts and external publication gates.",
-        source: "docs/launch/release-notes-draft.md",
-        path: "docs/launch/release-notes-draft.md",
-    },
     "research-desk-architecture": {
         title: "Research Desk architecture case study",
         navLabel: "Research Desk case study",

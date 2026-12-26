@@ -18,7 +18,7 @@ rustframe run app.html
 
 You asked an assistant for a small tool and got one HTML file. RustFrame gives that file a home: its own window, a SQLite database on your disk, access to the files you pick, and no network. Before it runs, you see what it can touch.
 
-- **Nothing to build.** The window is ready-made. You do not need Rust or Node.js.
+- **Nothing to build.** The window is ready-made. You do not need Rust or Node.js. It opens in [about half a second](https://othmaneblial.github.io/rustframe/benchmarks.html#launch-title).
 - **Data that stays.** `window.RustFrame.db` is SQLite. `localStorage` is saved too.
 - **Closed by default.** No network and no files until you say yes. The answer is tied to the file: if it changes, RustFrame asks again.
 - **Easy to pass on.** `rustframe bundle app.html` makes an app that runs without RustFrame.

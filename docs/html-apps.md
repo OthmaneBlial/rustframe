@@ -159,6 +159,10 @@ On macOS, `--icon icon.png` sets the app icon.
 
 On macOS 13 and older, `localStorage` lasts for one session. The SQLite database is kept on every version.
 
+## How fast it opens
+
+The median of ten launches in a row, from starting the command to the first painted frame, was 0.34 seconds on Linux, 0.54 on macOS and 0.61 on Windows. These are GitHub's shared machines at commit `cb9464d`, with permission already given. The first launch after installing can be slower. [The benchmarks page](https://othmaneblial.github.io/rustframe/benchmarks.html#launch-title) has every sample and the script.
+
 ## Have an AI assistant write it
 
 Give the assistant the rules first. In Claude Code, Codex or another tool that reads skills, copy [`skills/rustframe-html-app`](https://github.com/OthmaneBlial/rustframe/tree/main/skills/rustframe-html-app) into its skills folder. In any other chat, paste this and fill in the last line:

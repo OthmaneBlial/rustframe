@@ -8,7 +8,7 @@ while IFS= read -r -d '' source_file; do
     relative_file="${source_file#"$repo_root/"}"
     mkdir -p "$(dirname "$repo_root/site/$relative_file")"
     cp "$source_file" "$repo_root/site/$relative_file"
-done < <(find "$repo_root/docs" -type f -name '*.md' -print0)
+done < <(find "$repo_root/docs" -type f -name '*.md' -not -path '*/launch/*' -print0)
 
 mkdir -p "$repo_root/site/schemas/v1"
 cp "$repo_root/schemas/v1/rustframe.schema.json" "$repo_root/site/schemas/v1/"

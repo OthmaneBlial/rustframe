@@ -49,7 +49,6 @@ The successful downloaded-CLI check does not resolve the missing npm API or regi
 - Clippy completed with warnings denied.
 - Seven first-party template manifests built and validated via `scripts/verify_templates.sh --skip-cargo`.
 - Browser baseline initially failed because Playwright Chromium was absent; the required browser was installed before rerunning the unchanged tests. This was an environment failure, not evidence of a product regression.
-- `docs/launch/builder-pilot.md` prepares the invitation, consent-aware observation protocol, anonymous record and decision rules. Recruitment, interviews, external applications and posting remain pending.
 
 ## Standalone and native baseline
 

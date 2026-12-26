@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<!-- Still plates for docs/launch/media/demo.mp4. Rendered by scripts/render_demo_video.mjs, one per #scene. -->
+<meta charset="utf-8">
+<title>RustFrame demo plates</title>
+<link rel="stylesheet" href="../site/home.css">
+<style>
+  body { width: 1920px; height: 1080px; overflow: hidden; background: var(--primer); color: #fff; position: relative; }
+  section { display: none; position: absolute; inset: 0; padding: 0; }
+  section:target { display: block; }
+  .brand { position: absolute; left: 96px; top: 80px; font-size: 38px; }
+  .brand svg { width: 54px; height: 54px; }
+  h1 { position: absolute; left: 96px; top: 330px; width: 1500px; font-size: 156px; line-height: .98; }
+  h2 { position: absolute; left: 80px; top: 330px; width: 440px; font-size: 62px; line-height: 1.04; }
+  p { position: absolute; left: 80px; width: 420px; font-size: 30px; line-height: 1.4; }
+  .command { position: absolute; left: 96px; bottom: 96px; margin: 0; }
+  .command code { font-size: 44px; padding: 30px 42px; }
+  .frame { position: absolute; left: 560px; top: 48px; width: 1312px; height: 984px; border: 36px solid var(--flange); background: #000; box-shadow: 0 0 0 4px var(--primer-deep), inset 0 0 0 4px var(--primer-deep); }
+  .shot { position: absolute; left: 560px; top: 0; width: 1360px; height: 1080px; background: var(--steel); display: grid; place-items: center; }
+  .shot img { width: 1180px; filter: drop-shadow(0 24px 50px #1a222566); }
+</style>
+<section id="title"><div class="brand"><svg viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="M2 2h28v28H2zm6 6v16h16V8z"/><g fill="#8e3420"><circle cx="5" cy="5" r="1.4"/><circle cx="27" cy="5" r="1.4"/><circle cx="5" cy="27" r="1.4"/><circle cx="27" cy="27" r="1.4"/></g></svg>RustFrame</div><h1>Any HTML file, a real desktop app</h1></section>
+<section id="type"><h2>One command</h2><p style="top:540px">No Rust, no Node.js, nothing to compile.</p><div class="frame"></div></section>
+<section id="ask"><h2>It asks first</h2><p style="top:540px">You see what the file can touch before any of its code runs. The network is off.</p><div class="frame"></div></section>
+<section id="open"><h2>Then it opens</h2><p style="top:540px">20,000 rows in a native window, from one HTML file.</p><div class="frame"></div></section>
+<section id="marginalia"><h2>Files you pick</h2><p style="top:540px">Marginalia reads your Markdown and keeps notes in the margin.</p><div class="shot"><img src="../site/assets/screenshots/native/marginalia.webp"></div></section>
+<section id="pocket"><h2>SQLite, built in</h2><p style="top:600px">Pocket saves to a database on your disk.</p><div class="shot"><img src="../site/assets/screenshots/native/pocket.webp"></div></section>
+<section id="daylog"><h2>Yours to keep</h2><p style="top:540px">Daylog works offline and exports a CSV.</p><div class="shot"><img src="../site/assets/screenshots/native/daylog.webp"></div></section>
+<section id="bundle"><h1 style="top:250px;font-size:128px">Send it to someone who has never heard of RustFrame</h1><div class="command"><code>rustframe bundle app.html</code></div></section>
+<section id="end"><h1 style="top:300px">Free and open source</h1><div class="command"><code style="--none:0">github.com/OthmaneBlial/rustframe</code></div></section>
+<style>#end code::before { content: none; }</style>
+</html>

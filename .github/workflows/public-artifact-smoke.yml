@@ -70,7 +70,7 @@ jobs:
           set -euo pipefail
           cli="$(command -v rustframe)"
           runner=()
-          if [[ "$RUNNER_OS" == "Linux" ]]; then runner=(xvfb-run -a); fi
+          if [[ "$RUNNER_OS" == "Linux" ]]; then runner=(dbus-run-session -- xvfb-run -a); fi
           if [[ "$RUNNER_OS" == "Windows" ]]; then cli="$(cygpath -w "$cli")"; [[ "$cli" == *.exe ]] || cli="$cli.exe"; fi
           "${runner[@]}" node checks/scripts/verify_html_apps.mjs --cli "$cli" --output html-apps.json
 

@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Research Desk Benchmarks — Reproducible RustFrame receipts</title>
-    <meta name="description" content="Inspect reproducible Research Desk package-size, native-init, memory, indexing, and warm-build receipts with full host and methodology disclosure.">
+    <title>RustFrame benchmarks: launch time and Research Desk</title>
+    <meta name="description" content="How fast RustFrame opens an HTML file on Linux, macOS and Windows, plus Research Desk package-size, native-init, memory, indexing, and warm-build receipts with full host and methodology disclosure.">
     <meta name="theme-color" content="#8e3420">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
     <link rel="preload" href="assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="styles.css?v=20261226">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Research Desk benchmark receipts">
+    <meta property="og:title" content="RustFrame benchmarks">
     <meta property="og:description" content="Measured on a named host, tied to a source commit, and reproducible from the RustFrame repository.">
     <meta property="og:url" content="https://othmaneblial.github.io/rustframe/benchmarks.html">
     <meta property="og:image" content="https://othmaneblial.github.io/rustframe/assets/social-preview.png">
@@ -40,8 +40,21 @@
             </div>
         </section>
 
+        <section class="benchmark-launch section-shell" aria-labelledby="launch-title">
+            <header class="section-heading section-heading-side"><div><h2 id="launch-title">Opening an HTML file.</h2></div><p>From starting <code>rustframe run</code> to the first painted frame. Ten launches in a row on GitHub's shared machines, with permission already given. The first launch after installing can be slower.</p></header>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Launch times"><table>
+                <thead><tr><th scope="col">System</th><th scope="col">Median</th><th scope="col">Fastest</th><th scope="col">Slowest</th><th scope="col">Processor</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Linux, virtual display</th><td>0.34 s</td><td>0.32 s</td><td>0.37 s</td><td>Intel Xeon Platinum 8573C</td></tr>
+                    <tr><th scope="row">macOS</th><td>0.54 s</td><td>0.48 s</td><td>0.73 s</td><td>Apple M1, virtual</td></tr>
+                    <tr><th scope="row">Windows</th><td>0.61 s</td><td>0.57 s</td><td>0.62 s</td><td>AMD EPYC 7763</td></tr>
+                </tbody>
+            </table></div>
+            <p><a href="assets/data/html-app-launch.json">All samples</a> · <a href="https://github.com/OthmaneBlial/rustframe/actions/runs/51910865133">The run that produced them</a> · <a href="https://github.com/OthmaneBlial/rustframe/blob/main/scripts/verify_html_apps.mjs">The script</a></p>
+        </section>
+
         <section class="benchmark-results section-shell" aria-labelledby="results-title">
-            <header class="section-heading section-heading-side"><div><h2 id="results-title">The current receipt.</h2></div><p>Use these values to understand the tested build, not to predict every machine. Raw samples remain in the public JSON.</p></header>
+            <header class="section-heading section-heading-side"><div><h2 id="results-title">A full project: Research Desk.</h2></div><p>A Vite project built with <code>rustframe build</code>, measured in August 2026 on version 0.1.0-rc.1. Raw samples remain in the public JSON.</p></header>
             <div class="benchmark-grid">
                 <article><span>01 / Package</span><strong data-metric="package">—</strong><p>Uncompressed native application bundle.</p></article>
                 <article><span>02 / Native init</span><strong data-metric="start">—</strong><p>Median fresh-data embedded-runtime smoke start.</p></article>

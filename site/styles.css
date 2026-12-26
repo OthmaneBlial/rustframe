@@ -119,3 +119,4 @@ code,pre{font-family:var(--font-mono)}
 @media (prefers-contrast:more){:root{--line:#56656b}}
 
 .showcase-sidebar{align-self:start}
+.benchmark-launch>p{margin:0 clamp(20px,5vw,74px)}.benchmark-launch>p a{text-decoration:underline}.benchmark-launch .table-scroll{margin:48px clamp(20px,5vw,74px) 28px;overflow-x:auto}.benchmark-launch table{width:100%;min-width:620px;border-collapse:collapse;border-top:2px solid var(--ink)}.benchmark-launch th,.benchmark-launch td{padding:16px 20px 16px 0;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}.benchmark-launch thead th{font-size:14px;color:var(--muted)}

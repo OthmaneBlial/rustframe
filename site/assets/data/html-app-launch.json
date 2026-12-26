@@ -1,0 +1,63 @@
+{
+  "measuredAt": "2026-12-26",
+  "commit": "cb9464d",
+  "workflow": "https://github.com/OthmaneBlial/rustframe/actions/runs/51910865133",
+  "app": "tests/fixtures/html-apps/persist.html",
+  "measures": "From starting the rustframe command to the first painted frame, including process start. Permission already given.",
+  "systems": [
+    {
+      "platform": "linux",
+      "osRelease": "7.0.0-1024-azure",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "milliseconds": [
+        341,
+        322,
+        341,
+        335,
+        336,
+        358,
+        352,
+        335,
+        337,
+        367
+      ],
+      "median": 339
+    },
+    {
+      "platform": "win32",
+      "osRelease": "10.0.26100",
+      "cpu": "AMD EPYC 7763 64-Core Processor",
+      "milliseconds": [
+        609,
+        573,
+        617,
+        592,
+        605,
+        613,
+        567,
+        605,
+        624,
+        615
+      ],
+      "median": 607
+    },
+    {
+      "platform": "darwin",
+      "osRelease": "25.6.0",
+      "cpu": "Apple M1 (Virtual)",
+      "milliseconds": [
+        726,
+        495,
+        483,
+        546,
+        481,
+        489,
+        533,
+        695,
+        601,
+        562
+      ],
+      "median": 539.5
+    }
+  ]
+}
