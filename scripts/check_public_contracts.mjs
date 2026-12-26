@@ -84,7 +84,7 @@ try {
     fs.writeFileSync(snippet, `${blocks.join("\n\n")}\n`);
     fs.writeFileSync(
       path.join(directory, "rustframe.generated.ts"),
-      'import type { RustFrameClient } from "rustframe-api";\nexport type AppRustFrameClient = RustFrameClient<any>;\n',
+      'import type { RustFrameClient } from "rustframe-api";\nexport type RustFrameTableMap = any;\nexport type AppRustFrameClient = RustFrameClient<any>;\n',
     );
     snippetFiles.push(snippet);
   }

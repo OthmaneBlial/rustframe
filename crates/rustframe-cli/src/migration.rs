@@ -146,12 +146,11 @@ fn migrate_shell(shell: Option<&Value>) -> Value {
     let mut shell = shell.cloned().unwrap_or_else(|| json!({ "commands": [] }));
     if let Some(commands) = shell.get_mut("commands").and_then(Value::as_array_mut) {
         for command in commands {
-            if let Some(object) = command.as_object_mut() {
-                if !object.contains_key("id") {
-                    if let Some(name) = object.remove("name") {
-                        object.insert("id".into(), name);
-                    }
-                }
+            if let Some(object) = command.as_object_mut()
+                && !object.contains_key("id")
+                && let Some(name) = object.remove("name")
+            {
+                object.insert("id".into(), name);
             }
         }
     }
@@ -267,14 +266,14 @@ fn ensure_package_json(project: &Path, app_id: &str) -> Result<(), String> {
     if path.exists() {
         return Ok(());
     }
-    let api_dependency = format!("={}", env!("CARGO_PKG_VERSION"));
+    crate::scaffold::write_vendored_api(project)?;
     let package = json!({
         "name": app_id,
         "private": true,
         "version": "0.1.0",
         "type": "module",
         "scripts": { "dev": "vite", "build": "vite build" },
-        "dependencies": { "rustframe-api": api_dependency, "typescript": "^5.9.0", "vite": "^7.0.0" }
+        "dependencies": { "rustframe-api": crate::scaffold::API_DEPENDENCY, "typescript": "^5.9.0", "vite": "^7.0.0" }
     });
     fs::write(path, serde_json::to_string_pretty(&package).unwrap() + "\n")
         .map_err(|error| format!("failed to create package.json: {error}"))
@@ -296,10 +295,7 @@ fn migrate_native_dependency(project: &Path) -> Result<(), String> {
     let mut changed = Vec::new();
     for line in source.lines() {
         if line.trim_start().starts_with("rustframe =") {
-            changed.push(format!(
-                "rustframe = {{ package = \"rustframe-runtime\", version = \"={}\" }}",
-                env!("CARGO_PKG_VERSION")
-            ));
+            changed.push(format!("rustframe = {}", crate::runner::released_runtime()));
         } else {
             changed.push(line.to_string());
         }

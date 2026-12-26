@@ -21,8 +21,8 @@ export interface ProjectInsert {
 
 export type ProjectUpdate = Partial<ProjectInsert>;
 
-export interface RustFrameTableMap {
+export type RustFrameTableMap = {
   projects: { record: ProjectRecord; insert: ProjectInsert; update: ProjectUpdate };
-}
+};
 
 export type AppRustFrameClient = RustFrameClient<RustFrameTableMap>;

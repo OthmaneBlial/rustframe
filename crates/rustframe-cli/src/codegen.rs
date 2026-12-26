@@ -113,7 +113,7 @@ fn render_typescript(schema: &Schema) -> String {
             "export type {base}Update = Partial<{base}Insert>;\n\n"
         ));
     }
-    output.push_str("export interface RustFrameTableMap {\n");
+    output.push_str("export type RustFrameTableMap = {\n");
     for table in &schema.tables {
         let base = type_name(&table.name);
         output.push_str(&format!(
@@ -121,7 +121,7 @@ fn render_typescript(schema: &Schema) -> String {
             safe_property(&table.name)
         ));
     }
-    output.push_str("}\n\nexport type AppRustFrameClient = RustFrameClient<RustFrameTableMap>;\n");
+    output.push_str("};\n\nexport type AppRustFrameClient = RustFrameClient<RustFrameTableMap>;\n");
     output
 }
 

@@ -85,12 +85,12 @@
             });
             output += `}\n\nexport type ${base}Update = Partial<${base}Insert>;\n\n`;
         });
-        output += "export interface RustFrameTableMap {\n";
+        output += "export type RustFrameTableMap = {\n";
         schema.tables.forEach((table) => {
             const base = typeName(table.name);
             output += `  ${safeProperty(table.name)}: { record: ${base}Record; insert: ${base}Insert; update: ${base}Update };\n`;
         });
-        output += "}\n\nexport type AppRustFrameClient = RustFrameClient<RustFrameTableMap>;\n";
+        output += "};\n\nexport type AppRustFrameClient = RustFrameClient<RustFrameTableMap>;\n";
         return output;
     }
 
@@ -112,7 +112,7 @@
             "workbench-starter/rustframe.json": JSON.stringify(manifest, null, 2) + "\n",
             "workbench-starter/data/schema.json": JSON.stringify(schema, null, 2) + "\n",
             "workbench-starter/src/rustframe.generated.ts": generated,
-            "workbench-starter/src/main.ts": `import { getRustFrame } from "rustframe-api";\nimport type { AppRustFrameClient } from "./rustframe.generated";\nimport "./style.css";\n\nconst rustframe = getRustFrame() as AppRustFrameClient;\ndocument.querySelector<HTMLDivElement>("#app")!.innerHTML = \`<main><p>RustFrame / local-first</p><h1>Your workbench starts here.</h1><button id="inspect">Inspect local database</button><pre id="output"></pre></main>\`;\ndocument.querySelector("#inspect")?.addEventListener("click", async () => {\n  document.querySelector("#output")!.textContent = JSON.stringify(await rustframe.db.info(), null, 2);\n});\n`,
+            "workbench-starter/src/main.ts": `import { getRustFrame } from "rustframe-api";\nimport type { RustFrameTableMap } from "./rustframe.generated";\nimport "./style.css";\n\nconst rustframe = getRustFrame<RustFrameTableMap>();\ndocument.querySelector<HTMLDivElement>("#app")!.innerHTML = \`<main><p>RustFrame / local-first</p><h1>Your workbench starts here.</h1><button id="inspect">Inspect local database</button><pre id="output"></pre></main>\`;\ndocument.querySelector("#inspect")?.addEventListener("click", async () => {\n  document.querySelector("#output")!.textContent = JSON.stringify(await rustframe.db.info(), null, 2);\n});\n`,
             "workbench-starter/src/style.css": `:root{font-family:system-ui;color:#171915;background:#f2efe5}body{margin:0}main{width:min(720px,calc(100vw - 48px));margin:10vh auto;padding:40px;border:2px solid;box-shadow:8px 8px 0}h1{font-size:clamp(42px,8vw,82px);line-height:.9}button{padding:12px 16px;border:2px solid;background:#c7f65b;font-weight:700}pre{overflow:auto}\n`,
             "workbench-starter/index.html": `<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workbench Starter</title></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>\n`,
             "workbench-starter/assets/icon.svg": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="18" fill="#11130f"/><path fill="#ff4d00" d="M64 0h64v128H64z"/><text x="14" y="82" fill="#f2efe5" font-family="monospace" font-size="48" font-weight="700">RF</text></svg>\n`,

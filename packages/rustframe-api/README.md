@@ -4,9 +4,9 @@ Typed frontend access to the RustFrame desktop runtime.
 
 ```ts
 import { getRustFrame } from "rustframe-api";
-import type { AppRustFrameClient } from "./rustframe.generated";
+import type { RustFrameTableMap } from "./rustframe.generated";
 
-const rustframe = getRustFrame() as AppRustFrameClient;
+const rustframe = getRustFrame<RustFrameTableMap>();
 const documents = await rustframe.db.list("documents");
 ```
 

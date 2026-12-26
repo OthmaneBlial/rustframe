@@ -76,7 +76,7 @@ fn supports_plain_javascript_without_generated_typescript() {
 }
 
 #[test]
-fn eject_uses_the_registry_runtime_and_no_repository_path() {
+fn eject_uses_the_released_runtime_and_no_repository_path() {
     let temp = tempdir().unwrap();
     run(temp.path(), &["new", "portable-tool"]);
     let project = temp.path().join("portable-tool");
@@ -84,7 +84,7 @@ fn eject_uses_the_registry_runtime_and_no_repository_path() {
 
     let cargo = fs::read_to_string(project.join("native/Cargo.toml")).unwrap();
     assert!(cargo.contains("package = \"rustframe-runtime\""));
-    assert!(cargo.contains(&format!("version = \"={}\"", env!("CARGO_PKG_VERSION"))));
+    assert!(cargo.contains(&format!("tag = \"v{}\"", env!("CARGO_PKG_VERSION"))));
     assert!(!cargo.contains("rustframe = { package = \"rustframe-runtime\", path ="));
     assert!(!cargo.contains("crates/rustframe"));
 }

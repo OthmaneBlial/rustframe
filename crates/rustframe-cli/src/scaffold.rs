@@ -9,6 +9,34 @@ use crate::command::{NewArgs, PackageManager, Template};
 
 const ICON: &str = include_str!("../templates/frontend/assets/icon.svg");
 const SCHEMA: &str = include_str!("../templates/data/schema.json");
+const API_JS: &str = include_str!("../templates/api/index.js");
+const API_TYPES: &str = include_str!("../templates/api/index.d.ts");
+
+/// Dependency spec for the copy of `rustframe-api` written by [`write_vendored_api`].
+pub const API_DEPENDENCY: &str = "file:./vendor/rustframe-api";
+
+/// Writes the frontend API that matches this CLI, so installs never need an npm publication.
+pub fn write_vendored_api(root: &Path) -> Result<(), String> {
+    let directory = root.join("vendor/rustframe-api");
+    fs::create_dir_all(&directory)
+        .map_err(|error| format!("failed to create '{}': {error}", directory.display()))?;
+    let package = serde_json::json!({
+        "name": "rustframe-api",
+        "version": env!("CARGO_PKG_VERSION"),
+        "description": "Typed frontend API for RustFrame desktop applications",
+        "license": "MIT",
+        "type": "module",
+        "main": "index.js",
+        "types": "index.d.ts",
+        "exports": { ".": { "types": "./index.d.ts", "import": "./index.js" } }
+    });
+    write(
+        &directory.join("package.json"),
+        &(serde_json::to_string_pretty(&package).expect("package JSON") + "\n"),
+    )?;
+    write(&directory.join("index.js"), API_JS)?;
+    write(&directory.join("index.d.ts"), API_TYPES)
+}
 
 pub fn create(args: &NewArgs) -> Result<(), String> {
     validate_name(&args.name)?;
@@ -79,6 +107,10 @@ pub fn create(args: &NewArgs) -> Result<(), String> {
         }
     }
     write(&root.join("src/style.css"), STYLE)?;
+    write_vendored_api(&root)?;
+    if template.uses_typescript() {
+        write(&root.join("tsconfig.json"), &tsconfig(template))?;
+    }
 
     crate::codegen::generate(&root, false)?;
     if args.install {
@@ -221,10 +253,7 @@ fn manifest(name: &str, title: &str, template: Template, manager: PackageManager
 
 fn package_json(name: &str, template: Template) -> String {
     let mut dependencies = serde_json::Map::new();
-    dependencies.insert(
-        "rustframe-api".into(),
-        serde_json::json!(format!("={}", env!("CARGO_PKG_VERSION"))),
-    );
+    dependencies.insert("rustframe-api".into(), serde_json::json!(API_DEPENDENCY));
     match template {
         Template::ReactTs => {
             dependencies.insert("@vitejs/plugin-react".into(), serde_json::json!("^5.0.0"));
@@ -236,6 +265,7 @@ fn package_json(name: &str, template: Template) -> String {
         Template::VueTs => {
             dependencies.insert("@vitejs/plugin-vue".into(), serde_json::json!("^6.0.0"));
             dependencies.insert("vue".into(), serde_json::json!("^3.5.0"));
+            dependencies.insert("vue-tsc".into(), serde_json::json!("^3.0.0"));
         }
         Template::SvelteTs => {
             dependencies.insert(
@@ -250,15 +280,44 @@ fn package_json(name: &str, template: Template) -> String {
         dependencies.insert("typescript".into(), serde_json::json!("^5.9.0"));
     }
     dependencies.insert("vite".into(), serde_json::json!("^7.0.0"));
+    let mut scripts = serde_json::json!({ "dev": "vite", "build": "vite build" });
+    match template {
+        Template::VanillaJs => {}
+        Template::VueTs => scripts["typecheck"] = "vue-tsc --noEmit".into(),
+        _ => scripts["typecheck"] = "tsc --noEmit".into(),
+    }
     let value = serde_json::json!({
         "name": name,
         "private": true,
         "version": "0.1.0",
         "type": "module",
-        "scripts": { "dev": "vite", "build": "vite build", "typecheck": "tsc --noEmit" },
+        "scripts": scripts,
         "dependencies": dependencies,
     });
     serde_json::to_string_pretty(&value).expect("package JSON") + "\n"
+}
+
+fn tsconfig(template: Template) -> String {
+    let mut options = serde_json::json!({
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "types": ["vite/client"],
+        "strict": true,
+        "noEmit": true,
+        "isolatedModules": true,
+        "skipLibCheck": true
+    });
+    match template {
+        Template::ReactTs => options["jsx"] = "react-jsx".into(),
+        Template::SvelteTs => {
+            options["types"] = serde_json::json!(["vite/client", "svelte"]);
+        }
+        _ => {}
+    }
+    let value = serde_json::json!({ "compilerOptions": options, "include": ["src"] });
+    serde_json::to_string_pretty(&value).expect("tsconfig JSON") + "\n"
 }
 
 fn index_html(title: &str, template: Template) -> String {
@@ -355,12 +414,12 @@ button { border: 0; border-radius: 999px; padding: 12px 20px; color: #07121f; ba
 "#;
 
 const VANILLA_TS: &str = r##"import { getRustFrame } from "rustframe-api";
-import type { AppRustFrameClient } from "./rustframe.generated";
+import type { RustFrameTableMap } from "./rustframe.generated";
 import "./style.css";
 
 document.querySelector<HTMLDivElement>("#app")!.innerHTML = `<section class="shell"><p>RustFrame / local-first</p><h1>Your tool starts here.</h1><p>Typed SQLite and capability-scoped desktop APIs are ready.</p><button id="inspect">Inspect runtime</button><pre id="output"></pre></section>`;
 document.querySelector("#inspect")?.addEventListener("click", async () => {
-  const rustframe = getRustFrame() as AppRustFrameClient;
+  const rustframe = getRustFrame<RustFrameTableMap>();
   document.querySelector("#output")!.textContent = JSON.stringify(await rustframe.db.info(), null, 2);
 });
 "##;
@@ -381,6 +440,6 @@ const REACT_VITE: &str = "import { defineConfig } from 'vite';\nimport react fro
 const VUE_MAIN: &str = "import { createApp } from 'vue';\nimport App from './App.vue';\nimport './style.css';\ncreateApp(App).mount('#app');\n";
 const VUE_APP: &str = "<template><section class=\"shell\"><p>RustFrame / Vue</p><h1>Your tool starts here.</h1><p>Typed local-first desktop APIs are ready.</p></section></template>\n";
 const VUE_VITE: &str = "import { defineConfig } from 'vite';\nimport vue from '@vitejs/plugin-vue';\nexport default defineConfig({ plugins: [vue()] });\n";
-const SVELTE_MAIN: &str = "import App from './App.svelte';\nimport './style.css';\nnew App({ target: document.getElementById('app')! });\n";
+const SVELTE_MAIN: &str = "import { mount } from 'svelte';\nimport App from './App.svelte';\nimport './style.css';\nmount(App, { target: document.getElementById('app')! });\n";
 const SVELTE_APP: &str = "<section class=\"shell\"><p>RustFrame / Svelte</p><h1>Your tool starts here.</h1><p>Typed local-first desktop APIs are ready.</p></section>\n";
 const SVELTE_VITE: &str = "import { defineConfig } from 'vite';\nimport { svelte } from '@sveltejs/vite-plugin-svelte';\nexport default defineConfig({ plugins: [svelte()] });\n";

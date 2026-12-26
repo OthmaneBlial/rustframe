@@ -1,10 +1,12 @@
 # Getting Started
 
+If you already have an HTML file, you do not need this page: `rustframe run app.html` opens it without Rust or Node.js. See [Run and Bundle HTML Files](./html-apps.md).
+
 This tutorial starts with the public CLI and ends with a native package. The project can live anywhere; it is not a RustFrame workspace member.
 
 ## 1. Install
 
-Install Rust 1.88 or newer, Node.js 20 or newer, and your host's native WebView toolchain. The fastest CLI path uses the release binary.
+Install Rust 1.92 or newer, Node.js 20 or newer, and your host's native WebView toolchain. The fastest CLI path uses the release binary.
 
 macOS or Linux:
 
@@ -26,7 +28,7 @@ cargo install --git https://github.com/OthmaneBlial/rustframe \
   --tag v0.1.0-rc.4 rustframe-cli --locked
 ```
 
-Then run `rustframe doctor` for host-specific checks. Use `rustframe doctor --json` for stable host-check codes and remediation links. The initial `rustframe-api` npm publication is still a release-candidate gate; until it is public, generated projects cannot complete a registry-only `npm install`.
+Then run `rustframe doctor` for host-specific checks. Use `rustframe doctor --json` for stable host-check codes and remediation links. New projects carry their own copy of the frontend API in `vendor/rustframe-api`, so nothing from RustFrame has to be on npm.
 
 Linux needs GTK 3 and WebKitGTK development packages, Windows needs the MSVC toolchain, and macOS needs Xcode command-line tools.
 
@@ -75,9 +77,9 @@ Use the typed package in TypeScript:
 
 ```ts
 import { getRustFrame } from "rustframe-api";
-import type { AppRustFrameClient } from "./rustframe.generated";
+import type { RustFrameTableMap } from "./rustframe.generated";
 
-const rustframe = getRustFrame() as AppRustFrameClient;
+const rustframe = getRustFrame<RustFrameTableMap>();
 const rows = await rustframe.db.list("items");
 ```
 

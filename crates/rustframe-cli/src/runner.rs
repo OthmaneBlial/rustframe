@@ -18,10 +18,17 @@ pub fn runtime_dependency() -> CliResult<String> {
         ));
     }
 
-    Ok(format!(
-        "{{ package = \"rustframe-runtime\", version = \"={}\" }}",
+    Ok(released_runtime())
+}
+
+/// The runtime source from this CLI's protected release tag, so native builds match the CLI
+/// without waiting for a separate crates.io publication.
+pub fn released_runtime() -> String {
+    format!(
+        "{{ package = \"rustframe-runtime\", git = \"{}\", tag = \"v{}\" }}",
+        env!("CARGO_PKG_REPOSITORY"),
         env!("CARGO_PKG_VERSION")
-    ))
+    )
 }
 
 fn cargo_path(value: &str) -> String {

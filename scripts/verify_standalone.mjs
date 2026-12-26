@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local package integration, deliberately distinct from registry-only release proof.
+// Creates every starter outside the repository, then installs, type-checks, builds and validates it.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,11 +15,10 @@ const option = name => {
   return resolve(args[index + 1]);
 };
 const cli = option('--cli');
-const api = option('--api-tarball');
 const output = option('--output');
 mkdirSync(output, { recursive: true });
 const root = mkdtempSync(join(tmpdir(), 'rustframe-standalone-'));
-const receipt = { kind: 'local-package-integration', registryOnly: false, root,
+const receipt = { kind: 'starter-integration', root,
   host: { platform: process.platform, architecture: process.arch, node: process.version },
   startedAt: new Date().toISOString(), success: false, projects: [] };
 const save = () => writeFileSync(join(output, 'standalone.json'), JSON.stringify(receipt, null, 2) + '\n');
@@ -44,11 +43,11 @@ try {
     run(cli, ['new', name, '--template', template, '--package-manager', 'npm'], root, `${template}-new`, project.steps);
     const manifest = JSON.parse(readFileSync(join(directory, 'package.json')));
     project.generatedApiRequirement = manifest.dependencies?.['rustframe-api'];
-    if (project.generatedApiRequirement !== `=${receipt.cliVersion.split(' ').at(-1)}`) {
-      throw new Error(`${template}: generated API version does not match CLI`);
+    if (project.generatedApiRequirement !== 'file:./vendor/rustframe-api') {
+      throw new Error(`${template}: the starter must carry its own copy of the frontend API`);
     }
-    // Only after recording the public dependency contract, substitute the exact local package.
-    run('npm', ['install', api], directory, `${template}-install`, project.steps);
+    run('npm', ['install', '--no-audit', '--no-fund'], directory, `${template}-install`, project.steps);
+    if (manifest.scripts?.typecheck) run('npm', ['run', 'typecheck'], directory, `${template}-typecheck`, project.steps);
     run('npm', ['run', 'build'], directory, `${template}-frontend-build`, project.steps);
     run(cli, ['validate'], directory, `${template}-validate`, project.steps);
     project.success = true;
