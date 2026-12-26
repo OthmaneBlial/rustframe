@@ -471,10 +471,11 @@ fn msi_build_number(version: &str, prerelease: &str) -> u16 {
             _ if identifiers.len() == 1 => 0,
             _ => 40_000,
         };
-        if let Some(build) = stage.checked_add(sequence) {
-            if build > 0 && build < u16::MAX {
-                return build;
-            }
+        if let Some(build) = stage.checked_add(sequence)
+            && build > 0
+            && build < u16::MAX
+        {
+            return build;
         }
     }
 

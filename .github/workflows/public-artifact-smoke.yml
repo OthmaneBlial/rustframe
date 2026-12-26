@@ -6,7 +6,7 @@ on:
       tag:
         description: GitHub release tag whose public artifacts should be tested
         required: true
-        default: v0.1.0-rc.2
+        default: v0.2.0
         type: string
   release:
     types: [published]
@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+          sudo apt-get install -y pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev xvfb
 
       - name: Install prebuilt CLI on macOS or Linux
         if: runner.os != 'Windows'
@@ -55,20 +55,32 @@ jobs:
           irm "https://github.com/OthmaneBlial/rustframe/releases/download/$env:RELEASE_TAG/rustframe-cli-installer.ps1" | iex
           "$env:USERPROFILE\.cargo\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
-      - name: Verify public CLI and package readiness
-        id: package-set
+      - name: Verify the installed programs
+        shell: bash
+        run: rustframe --version | grep --fixed-strings "${RELEASE_TAG#v}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: checks
+
+      - name: Run and bundle HTML apps without a Rust toolchain
         shell: bash
         run: |
           set -euo pipefail
-          version="${RELEASE_TAG#v}"
-          rustframe --version | grep --fixed-strings "$version"
-          if ! npm_version="$(npm view "rustframe-api@$version" version)"; then
-            echo "::error::rustframe-api@$version is not public; the complete quickstart cannot pass"
-            exit 1
-          fi
-          test "$npm_version" = "$version"
+          cli="$(command -v rustframe)"
+          runner=()
+          if [[ "$RUNNER_OS" == "Linux" ]]; then runner=(xvfb-run -a); fi
+          if [[ "$RUNNER_OS" == "Windows" ]]; then cli="$(cygpath -w "$cli")"; [[ "$cli" == *.exe ]] || cli="$cli.exe"; fi
+          "${runner[@]}" node checks/scripts/verify_html_apps.mjs --cli "$cli" --output html-apps.json
 
-      - name: Complete registry-only quickstart
+      - name: Keep the measurements
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: html-apps-${{ runner.os }}
+          path: html-apps.json
+
+      - name: Create and build a full project
         shell: bash
         run: |
           set -euo pipefail

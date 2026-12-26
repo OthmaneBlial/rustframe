@@ -97,7 +97,7 @@ jobs:
         with:
           ref: ${{ needs.preflight.outputs.tag }}
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@2eae45db285e407f22119950686d47e1101e071b # 1.88.0
+      - uses: dtolnay/rust-toolchain@8cab4547655b62d0ed0d7dbbfdf65b310593c75c # 1.92.0
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:

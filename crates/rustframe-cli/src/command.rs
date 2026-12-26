@@ -6,7 +6,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[command(
     name = "rustframe",
     version,
-    about = "Build local-first desktop tools with Rust and web frontends",
+    about = "Turn any HTML file into a real local app",
     propagate_version = true
 )]
 pub struct Cli {
@@ -24,6 +24,10 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// Open an HTML file or folder as an app, after showing what it can access.
+    Run(RunArgs),
+    /// Make a standalone app from an HTML file or folder.
+    Bundle(BundleArgs),
     /// Create an independent Vite project.
     New(NewArgs),
     /// Check the Rust and native desktop toolchain.
@@ -60,6 +64,48 @@ pub enum Command {
     ResetData,
     #[command(name = "platform-check", hide = true)]
     PlatformCheck(PlatformCheckArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct RunArgs {
+    /// An .html file, or a folder with an index.html.
+    pub path: PathBuf,
+    /// Print what the app can access, without opening it.
+    #[arg(long)]
+    pub inspect: bool,
+    /// Print the inspection as JSON.
+    #[arg(long, requires = "inspect")]
+    pub json: bool,
+    /// Skip the permission sheet. The network stays blocked unless --allow-network is given.
+    #[arg(long, short)]
+    pub yes: bool,
+    /// Reload the app when its files change.
+    #[arg(long)]
+    pub watch: bool,
+    /// Allow one origin, such as https://api.example.com. Needs --yes; repeatable.
+    #[arg(long, value_name = "ORIGIN", requires = "yes", value_parser = crate::player::parse_origin)]
+    pub allow_network: Vec<String>,
+    /// Keep the app's data in this folder instead of the default one.
+    #[arg(long, value_name = "DIR")]
+    pub data_dir: Option<PathBuf>,
+    /// Write a first-paint report to this file, then exit.
+    #[arg(long, hide = true, value_name = "FILE")]
+    pub probe: Option<PathBuf>,
+    /// Wait until the page sets data-result on its root element instead of its first paint.
+    #[arg(long, hide = true, requires = "probe")]
+    pub probe_result: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct BundleArgs {
+    /// An .html file, or a folder with an index.html.
+    pub path: PathBuf,
+    /// Folder that receives the app.
+    #[arg(long, value_name = "DIR", default_value = "dist")]
+    pub out: PathBuf,
+    /// Square PNG (512 px) or SVG icon. Used on macOS.
+    #[arg(long, value_name = "FILE")]
+    pub icon: Option<PathBuf>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, ValueEnum)]

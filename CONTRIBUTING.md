@@ -15,7 +15,7 @@ Use [GitHub Discussions](https://github.com/OthmaneBlial/rustframe/discussions) 
 
 ## Local setup
 
-Install Rust 1.88 or newer, Node.js 22 or newer, and Git. Linux also needs GTK 3 and WebKitGTK 4.1 development packages. Clone your fork, then create a branch from current `main`.
+Install Rust 1.92 or newer, Node.js 22 or newer, and Git. Linux also needs GTK 3 and WebKitGTK 4.1 development packages. Clone your fork, then create a branch from current `main`.
 
 Run the smallest check that proves your change:
 

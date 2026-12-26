@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-{{nonce}}'; script-src 'nonce-{{nonce}}'">
+<title>Open {{title}}?</title>
+<style nonce="{{nonce}}">
+:root { color-scheme: light dark; --page: #f4f1e8; --ink: #17201b; --soft: #59645d; --line: #d5d0c1; --yes: #17663f; --no: #8d3322; --act: #17201b; --on-act: #f4f1e8; --warn: #f3dfa9; }
+@media (prefers-color-scheme: dark) { :root { --page: #161b18; --ink: #ecebe2; --soft: #a5aea7; --line: #343c37; --yes: #7fd3a4; --no: #f0a08c; --act: #ecebe2; --on-act: #161b18; --warn: #4a3d17; } }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; background: var(--page); color: var(--ink); font: 15px/1.45 -apple-system, "Segoe UI", system-ui, Cantarell, sans-serif; -webkit-user-select: none; user-select: none; cursor: default; }
+main { flex: 1; overflow-y: auto; padding: 28px 32px 20px; }
+header { display: flex; gap: 16px; align-items: center; margin-bottom: 22px; }
+.mark { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 13px; background: var(--act); color: var(--on-act); font-size: 27px; font-weight: 700; }
+h1 { font-size: 22px; line-height: 1.2; letter-spacing: -.01em; overflow-wrap: anywhere; }
+header p { color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
+.changed { margin-bottom: 18px; padding: 10px 14px; border-radius: 8px; background: var(--warn); font-weight: 600; }
+section { padding: 14px 0; border-top: 1px solid var(--line); }
+h2 { font-size: 13px; font-weight: 600; color: var(--soft); margin-bottom: 8px; }
+ul { list-style: none; padding: 0; }
+li { display: flex; gap: 12px; padding: 5px 0; }
+li::before { flex: none; width: 18px; font-weight: 700; text-align: center; }
+.yes::before { content: "✓"; color: var(--yes); }
+.no::before { content: "✕"; color: var(--no); }
+b { font-weight: 600; }
+small { display: block; font-size: 13px; color: var(--soft); }
+.host { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 7px 0; }
+.host b { overflow-wrap: anywhere; }
+input { appearance: none; flex: none; width: 42px; height: 25px; border-radius: 13px; background: var(--line); position: relative; }
+input::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0005; transition: transform .15s; }
+input:checked { background: var(--yes); }
+input:checked::after { transform: translateX(17px); }
+.note { margin-top: 6px; font-size: 13px; color: var(--soft); }
+footer { display: flex; align-items: center; gap: 10px; padding: 16px 32px; border-top: 1px solid var(--line); }
+footer p { flex: 1; font-size: 12.5px; color: var(--soft); }
+button { font: inherit; font-weight: 600; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; }
+#open { background: var(--act); border-color: var(--act); color: var(--on-act); }
+:focus-visible { outline: 3px solid #4b8df8; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { input::after { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+<header><div class="mark" aria-hidden="true">{{monogram}}</div><div><h1>Open {{title}}?</h1><p>{{origin}}</p></div></header>
+{{changed}}
+<section><h2>This app can</h2><ul>{{can}}</ul></section>
+<section><h2>It cannot</h2><ul>{{cannot}}</ul></section>
+{{network}}
+</main>
+<footer><p>RustFrame asks again if this file changes.</p><button id="cancel">Cancel</button><button id="open" autofocus>Open app</button></footer>
+<script nonce="{{nonce}}">
+const answer = value => window.ipc.postMessage(JSON.stringify(value));
+const open = () => answer({ open: true, network: [...document.querySelectorAll("input:checked")].map(input => input.value) });
+const cancel = () => answer({ open: false });
+document.getElementById("open").addEventListener("click", open);
+document.getElementById("cancel").addEventListener("click", cancel);
+addEventListener("keydown", event => { if (event.key === "Escape") cancel(); });
+document.getElementById("open").focus();
+</script>
+</body>
+</html>

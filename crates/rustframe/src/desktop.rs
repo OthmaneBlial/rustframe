@@ -29,7 +29,7 @@ use tao::{
 };
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use wry::{
-    NewWindowResponse, WebView, WebViewBuilder,
+    BackgroundThrottlingPolicy, NewWindowResponse, WebContext, WebView, WebViewBuilder,
     http::{HeaderValue, Request, Response, header::CONTENT_TYPE},
 };
 
@@ -46,7 +46,8 @@ const PRIMARY_WINDOW_ID: &str = "main";
 const MAX_OPEN_WINDOWS: usize = 16;
 const MAX_IPC_REQUEST_BYTES: usize = crate::DEFAULT_MAX_IPC_REQUEST_BYTES;
 const WINDOW_STATE_FILE_NAME: &str = "window-state.json";
-const FILESYSTEM_GRANTS_FILE_NAME: &str = "filesystem-grants.json";
+/// The file in the data directory that remembers folders a person shared.
+pub const FILESYSTEM_GRANTS_FILE_NAME: &str = "filesystem-grants.json";
 const SINGLE_INSTANCE_ENDPOINT_FILE_NAME: &str = "single-instance.json";
 #[cfg(target_os = "macos")]
 const SINGLE_INSTANCE_LOCK_FILE_NAME: &str = "single-instance.lock";
@@ -102,7 +103,7 @@ impl SingleInstanceCoordinator {
             if let Some(parent) = endpoint_path.parent() {
                 fs::create_dir_all(parent)?;
             }
-            let lock_name = single_instance_lock_name(app_id, &endpoint_path);
+            let lock_name = single_instance_lock_name(&endpoint_path);
             let guard = single_instance::SingleInstance::new(&lock_name).map_err(|error| {
                 RuntimeError::InvalidConfiguration(format!(
                     "unable to acquire the single-instance lock for '{app_id}': {error}"
@@ -240,17 +241,68 @@ impl Drop for SingleInstanceSession {
 }
 
 #[cfg(target_os = "macos")]
-fn single_instance_lock_name(_app_id: &str, endpoint_path: &Path) -> String {
+fn single_instance_lock_name(endpoint_path: &Path) -> String {
     endpoint_path
         .with_file_name(SINGLE_INSTANCE_LOCK_FILE_NAME)
         .to_string_lossy()
         .to_string()
 }
 
+/// macOS routes Copy, Paste, Undo and Quit shortcuts through the menu bar, so without one a text
+/// field cannot even paste.
+#[cfg(target_os = "macos")]
+fn install_app_menu(title: &str) -> Result<muda::Menu> {
+    use muda::{Menu, PredefinedMenuItem as Item, Submenu};
+
+    let build = || -> muda::Result<Menu> {
+        let menu = Menu::new();
+        menu.append(&Submenu::with_items(
+            title,
+            true,
+            &[
+                &Item::hide(None),
+                &Item::hide_others(None),
+                &Item::show_all(None),
+                &Item::separator(),
+                &Item::quit(None),
+            ],
+        )?)?;
+        menu.append(&Submenu::with_items(
+            "Edit",
+            true,
+            &[
+                &Item::undo(None),
+                &Item::redo(None),
+                &Item::separator(),
+                &Item::cut(None),
+                &Item::copy(None),
+                &Item::paste(None),
+                &Item::select_all(None),
+            ],
+        )?)?;
+        menu.append(&Submenu::with_items(
+            "Window",
+            true,
+            &[
+                &Item::minimize(None),
+                &Item::fullscreen(None),
+                &Item::separator(),
+                &Item::close_window(None),
+            ],
+        )?)?;
+        Ok(menu)
+    };
+    let menu = build().map_err(|error| {
+        RuntimeError::InvalidConfiguration(format!("could not create the app menu: {error}"))
+    })?;
+    menu.init_for_nsapp();
+    Ok(menu)
+}
+
 #[cfg(not(target_os = "macos"))]
-fn single_instance_lock_name(app_id: &str, _endpoint_path: &Path) -> String {
+fn single_instance_lock_name(endpoint_path: &Path) -> String {
     use sha2::{Digest, Sha256};
-    let digest = Sha256::digest(app_id.as_bytes());
+    let digest = Sha256::digest(endpoint_path.to_string_lossy().as_bytes());
     let digest = digest
         .iter()
         .map(|byte| format!("{byte:02x}"))
@@ -625,6 +677,35 @@ struct RuntimeSmokeReport {
     database: Option<crate::DatabaseInfo>,
 }
 
+/// What a person chose on a consent sheet. See [`RustFrameBuilder::consent_sheet`].
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ConsentDecision {
+    /// Open the app under this Content Security Policy.
+    Open { content_security_policy: String },
+    /// Exit without running any app code.
+    Cancel,
+}
+
+struct ConsentSheet {
+    html: String,
+    decide: Box<dyn FnOnce(&Value) -> ConsentDecision>,
+}
+
+struct LaunchProbe {
+    wait_for_result: bool,
+    timeout: Duration,
+    report: Box<dyn FnOnce(Value)>,
+}
+
+/// Shows a native error dialog, for failures that happen before any window exists.
+pub fn show_error(title: &str, message: &str) {
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(title)
+        .set_description(message)
+        .show();
+}
+
 pub struct RustFrame;
 
 impl RustFrame {
@@ -633,14 +714,25 @@ impl RustFrame {
     }
 }
 
-#[derive(Clone, Copy)]
+type AssetFetch = dyn Fn(&str) -> Option<Cow<'static, [u8]>> + Send + Sync;
+
+#[derive(Clone)]
 struct EmbeddedAssetRouter {
-    fetch: fn(&str) -> Option<Cow<'static, [u8]>>,
+    fetch: Arc<AssetFetch>,
 }
 
 impl EmbeddedAssetRouter {
     fn from_type<A: EmbeddedAssets>() -> Self {
-        Self { fetch: A::get }
+        let fetch: fn(&str) -> Option<Cow<'static, [u8]>> = A::get;
+        Self::from_source(fetch)
+    }
+
+    fn from_source(
+        fetch: impl Fn(&str) -> Option<Cow<'static, [u8]>> + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            fetch: Arc::new(fetch),
+        }
     }
 
     fn get(&self, path: &str) -> Option<Cow<'static, [u8]>> {
@@ -752,6 +844,7 @@ struct ManagedWindow {
     record: WindowRecord,
     window: Window,
     webview: WebView,
+    _web_context: Option<WebContext>,
 }
 
 struct WindowManager {
@@ -766,6 +859,15 @@ struct WindowManager {
     state_store: WindowStateStore,
     rate_limiter: SensitiveRateLimiter,
     initial_open_files: Vec<Value>,
+    document_mode: bool,
+    probing: bool,
+    web_storage_dir: Option<PathBuf>,
+}
+
+/// The sheet window must outlive its webview, so the webview is declared first.
+struct SheetWindow {
+    _webview: WebView,
+    window: Window,
 }
 
 impl WindowManager {
@@ -790,6 +892,83 @@ impl WindowManager {
             state_store,
             rate_limiter: SensitiveRateLimiter::default(),
             initial_open_files: Vec::new(),
+            document_mode: false,
+            probing: false,
+            web_storage_dir: None,
+        }
+    }
+
+    fn open_consent_sheet(
+        &self,
+        target: &EventLoopWindowTarget<UserEvent>,
+        html: &str,
+    ) -> Result<SheetWindow> {
+        let window = WindowBuilder::new()
+            .with_title(&self.default_window.title)
+            .with_inner_size(tao::dpi::LogicalSize::new(520.0, 640.0))
+            .with_resizable(true)
+            .build(target)?;
+        let proxy = self.ipc_proxy.clone();
+        let builder = WebViewBuilder::new()
+            .with_incognito(true)
+            .with_navigation_handler(|url| url.starts_with("about:") || url.starts_with("data:"))
+            .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
+            .with_ipc_handler(move |request| {
+                let _ = proxy.send_event(UserEvent::Consent {
+                    body: request.body().clone(),
+                });
+            })
+            .with_html(html);
+        let webview = build_webview(builder, &window)?;
+        window.set_focus();
+        Ok(SheetWindow {
+            _webview: webview,
+            window,
+        })
+    }
+
+    /// WebKit commits `localStorage` up to half a second after a write, from a helper process that
+    /// ends with this one. Waiting here keeps an edit made right before quitting.
+    fn settle_web_storage(&self) {
+        if self.web_storage_dir.is_some() && !cfg!(target_os = "windows") {
+            for managed in self.windows.values() {
+                managed.window.set_visible(false);
+            }
+            thread::sleep(Duration::from_millis(700));
+        }
+    }
+
+    fn reload_all(&self) {
+        for managed in self.windows.values() {
+            let _ = managed.webview.reload();
+        }
+    }
+
+    fn query_probe(&self) {
+        let proxy = self.ipc_proxy.clone();
+        if let Some(primary) = self
+            .windows
+            .values()
+            .find(|window| window.record.is_primary)
+        {
+            let _ = primary
+                .webview
+                .evaluate_script_with_callback(PROBE_QUERY_SCRIPT, move |raw| {
+                    // Backends disagree on whether a string result is JSON-encoded once or twice.
+                    let state = serde_json::from_str::<Value>(&raw)
+                        .ok()
+                        .and_then(|value| match value {
+                            Value::String(inner) => serde_json::from_str(&inner).ok(),
+                            other => Some(other),
+                        })
+                        .unwrap_or(Value::Null);
+                    if state.is_object() {
+                        let _ = proxy.send_event(UserEvent::ProbeState {
+                            state,
+                            timed_out: false,
+                        });
+                    }
+                });
         }
     }
 
@@ -900,19 +1079,72 @@ impl WindowManager {
         let bridge_config_script =
             bridge_config_script(&self.security, &record, initial_open_files)?;
         let ipc_proxy = self.ipc_proxy.clone();
-        let assets = self.assets;
+        let assets = self.assets.clone();
         let content_security_policy = self.content_security_policy.clone();
         let url = window_url(self.dev_url.as_deref(), &route);
-        let builder = WebViewBuilder::new()
-            .with_background_color((6, 9, 18, 255))
+        let allowed_origin = navigation_origin(&url);
+        let ipc_origin = allowed_origin.clone();
+        // The context owns the storage directory and must outlive the builder.
+        let mut web_context = self
+            .web_storage_dir
+            .as_ref()
+            .map(|directory| WebContext::new(Some(directory.clone())));
+        let mut builder = match web_context.as_mut() {
+            Some(context) => WebViewBuilder::new_with_web_context(context),
+            None => WebViewBuilder::new(),
+        };
+        if let Some(directory) = &self.web_storage_dir {
+            builder = isolate_web_storage(builder, directory);
+        }
+        if self.document_mode {
+            builder = builder
+                // WebKit freezes covered windows by default, which would stop a running timer.
+                .with_background_throttling(BackgroundThrottlingPolicy::Throttle)
+                .with_initialization_script(DOCUMENT_HARDENING_SCRIPT)
+                .with_download_started_handler(|url, path| {
+                    let suggested = path
+                        .file_name()
+                        .map(|name| name.to_string_lossy().into_owned())
+                        .filter(|name| !name.is_empty())
+                        .unwrap_or_else(|| "download".into());
+                    // Only content the page made itself can be saved; the network stays closed.
+                    if !(url.starts_with("blob:") || url.starts_with("data:")) {
+                        return false;
+                    }
+                    match FileDialog::new().set_file_name(suggested).save_file() {
+                        Some(destination) => {
+                            *path = destination;
+                            true
+                        }
+                        None => false,
+                    }
+                });
+        }
+        if self.probing && is_primary {
+            builder = builder
+                .with_background_throttling(BackgroundThrottlingPolicy::Disabled)
+                .with_initialization_script(PROBE_SCRIPT);
+        }
+        let background = if self.document_mode {
+            (255, 255, 255, 255)
+        } else {
+            (6, 9, 18, 255)
+        };
+        let builder = builder
+            .with_background_color(background)
             .with_clipboard(true)
+            .with_navigation_handler(move |url| navigation_allowed(&allowed_origin, &url))
             .with_initialization_script(&bridge_config_script)
             .with_initialization_script(RUSTFRAME_BRIDGE_SCRIPT)
             .with_custom_protocol("app".into(), move |_id, request| {
-                asset_response(assets, request, content_security_policy.as_deref())
+                asset_response(&assets, request, content_security_policy.as_deref())
             })
             .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
             .with_ipc_handler(move |request| {
+                // Defense in depth: only documents from the app origin may reach native code.
+                if !navigation_allowed(&ipc_origin, &request.uri().to_string()) {
+                    return;
+                }
                 let _ = ipc_proxy.send_event(UserEvent::Ipc {
                     window_id: native_window_id,
                     body: request.body().clone(),
@@ -928,6 +1160,7 @@ impl WindowManager {
                 record: record.clone(),
                 window,
                 webview,
+                _web_context: web_context,
             },
         );
         self.persist_window_state(native_window_id);
@@ -1128,6 +1361,11 @@ pub struct RustFrameBuilder {
     fs_roots: Vec<PathBuf>,
     persist_fs_grants: Option<bool>,
     shell_commands: BTreeMap<String, ShellCommand>,
+    web_storage_dir: Option<PathBuf>,
+    document_mode: bool,
+    consent_sheet: Option<ConsentSheet>,
+    live_reload: Option<Box<dyn Fn() -> u64 + Send>>,
+    launch_probe: Option<LaunchProbe>,
 }
 
 impl RustFrameBuilder {
@@ -1168,6 +1406,74 @@ impl RustFrameBuilder {
 
     pub fn embedded_assets<A: EmbeddedAssets>(mut self) -> Self {
         self.assets = Some(EmbeddedAssetRouter::from_type::<A>());
+        self
+    }
+
+    /// Serves assets from a runtime source instead of files compiled into the binary.
+    ///
+    /// The source is called for every request, so it may read from disk. It receives a
+    /// `/`-separated path that has not been checked for traversal: the source must confine it.
+    pub fn asset_source(
+        mut self,
+        source: impl Fn(&str) -> Option<Cow<'static, [u8]>> + Send + Sync + 'static,
+    ) -> Self {
+        self.assets = Some(EmbeddedAssetRouter::from_source(source));
+        self
+    }
+
+    /// Keeps this app's `localStorage`, IndexedDB and cookies in a store no other app shares.
+    pub fn web_storage_dir(mut self, path: impl Into<PathBuf>) -> Self {
+        self.web_storage_dir = Some(path.into());
+        self
+    }
+
+    /// Hosts HTML that was not written for RustFrame.
+    ///
+    /// The window starts white like a browser tab, peer connections and device capture are
+    /// removed because a Content Security Policy cannot block them, downloads ask where to save,
+    /// and command-line paths are not handed to the page.
+    pub fn document_mode(mut self) -> Self {
+        self.document_mode = true;
+        self
+    }
+
+    /// Shows a sheet before any app code runs, and opens the app only if `decide` allows it.
+    ///
+    /// The sheet answers with `window.ipc.postMessage(JSON.stringify(value))`. It has no
+    /// RustFrame bridge, and `html` must escape every value that came from the app.
+    pub fn consent_sheet(
+        mut self,
+        html: impl Into<String>,
+        decide: impl FnOnce(&Value) -> ConsentDecision + 'static,
+    ) -> Self {
+        self.consent_sheet = Some(ConsentSheet {
+            html: html.into(),
+            decide: Box::new(decide),
+        });
+        self
+    }
+
+    /// Reloads every window when `stamp` returns a new value. Polled a few times per second.
+    pub fn live_reload(mut self, stamp: impl Fn() -> u64 + Send + 'static) -> Self {
+        self.live_reload = Some(Box::new(stamp));
+        self
+    }
+
+    /// Reports the first painted frame of the real window, then exits. For automated checks.
+    ///
+    /// With `wait_for_result`, it waits until the page sets `data-result` on its root element instead.
+    #[doc(hidden)]
+    pub fn launch_probe(
+        mut self,
+        wait_for_result: bool,
+        timeout: Duration,
+        report: impl FnOnce(Value) + 'static,
+    ) -> Self {
+        self.launch_probe = Some(LaunchProbe {
+            wait_for_result,
+            timeout,
+            report: Box::new(report),
+        });
         self
     }
 
@@ -1266,6 +1572,11 @@ impl RustFrameBuilder {
             fs_roots,
             persist_fs_grants,
             shell_commands,
+            web_storage_dir,
+            document_mode,
+            mut consent_sheet,
+            live_reload,
+            mut launch_probe,
         } = self;
 
         let assets = assets.ok_or(RuntimeError::MissingAssets)?;
@@ -1290,19 +1601,24 @@ impl RustFrameBuilder {
             .and_then(|config| config.data_dir.clone())
             .or(data_dir);
         let mut fs_capability = FsCapability::new(fs_roots)?;
-        if persist_fs_grants.unwrap_or(true) {
-            if let Some(path) = resolve_runtime_data_path(
+        if persist_fs_grants.unwrap_or(true)
+            && let Some(path) = resolve_runtime_data_path(
                 app_id.as_deref(),
                 database_data_dir.as_deref(),
                 FILESYSTEM_GRANTS_FILE_NAME,
-            ) {
-                fs_capability = fs_capability.with_persistence(path)?;
-            }
+            )
+        {
+            fs_capability = fs_capability.with_persistence(path)?;
         }
         let shell_capability = ShellCapability::try_new(shell_commands)?;
         let database_capability =
-            load_database_capability(assets, app_id.clone(), database_data_dir.clone(), database)?;
-        let dev_url = active_dev_url(dev_url);
+            load_database_capability(&assets, app_id.clone(), database_data_dir.clone(), database)?;
+        // Hosted documents come from other people: an environment variable must not redirect them.
+        let dev_url = if document_mode {
+            None
+        } else {
+            active_dev_url(dev_url)
+        };
         let security = security.resolve(
             &fs_capability,
             &shell_capability,
@@ -1325,7 +1641,11 @@ impl RustFrameBuilder {
             );
         }
 
-        let launch_paths = collect_launch_paths();
+        let launch_paths = if document_mode {
+            Vec::new()
+        } else {
+            collect_launch_paths()
+        };
         let single_instance =
             SingleInstanceCoordinator::acquire(app_id.as_deref(), database_data_dir.as_deref())?;
         if !single_instance.is_primary() {
@@ -1336,6 +1656,8 @@ impl RustFrameBuilder {
         prepare_linux_runtime()?;
 
         let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+        #[cfg(target_os = "macos")]
+        let app_menu = install_app_menu(&window.title)?;
         let ipc_proxy = event_loop.create_proxy();
         let single_instance_session = single_instance.start_listener(ipc_proxy.clone())?;
         let worker = IpcWorker::spawn(
@@ -1361,13 +1683,85 @@ impl RustFrameBuilder {
         } else {
             Vec::new()
         });
-        window_manager.open_primary(&event_loop)?;
+        window_manager.document_mode = document_mode;
+        window_manager.probing = launch_probe.is_some();
+        window_manager.web_storage_dir = web_storage_dir;
+        let mut sheet_window = match &consent_sheet {
+            Some(sheet) => Some(window_manager.open_consent_sheet(&event_loop, &sheet.html)?),
+            None => {
+                window_manager.open_primary(&event_loop)?;
+                None
+            }
+        };
+        if let Some(stamp) = live_reload {
+            spawn_live_reload(event_loop.create_proxy(), stamp);
+        }
+        if let Some(probe) = &launch_probe {
+            spawn_probe_ticks(event_loop.create_proxy(), probe.timeout);
+        }
 
+        let mut last_probe_state = json!({ "painted": false, "result": null });
         event_loop.run(move |event, target, control_flow| {
+            #[cfg(target_os = "macos")]
+            let _ = &app_menu; // The menu lives as long as the event loop.
             let _keep_single_instance_session_alive = &single_instance_session;
             *control_flow = ControlFlow::Wait;
 
             match event {
+                Event::WindowEvent {
+                    window_id,
+                    event: WindowEvent::CloseRequested,
+                    ..
+                } if sheet_window
+                    .as_ref()
+                    .is_some_and(|sheet| sheet.window.id() == window_id) =>
+                {
+                    *control_flow = ControlFlow::Exit;
+                }
+                Event::UserEvent(UserEvent::Consent { body }) => {
+                    let Some(sheet) = consent_sheet.take() else {
+                        return;
+                    };
+                    let answer = serde_json::from_str(&body).unwrap_or(Value::Null);
+                    match (sheet.decide)(&answer) {
+                        ConsentDecision::Open {
+                            content_security_policy,
+                        } => {
+                            window_manager.content_security_policy = Some(content_security_policy);
+                            // Open the app before dropping the sheet so the app never has zero windows.
+                            if let Err(error) = window_manager.open_primary(target) {
+                                eprintln!("failed to open the app window: {error}");
+                                *control_flow = ControlFlow::ExitWithCode(1);
+                            }
+                            sheet_window = None;
+                        }
+                        ConsentDecision::Cancel => *control_flow = ControlFlow::Exit,
+                    }
+                }
+                Event::UserEvent(UserEvent::Reload) => window_manager.reload_all(),
+                Event::UserEvent(UserEvent::ProbeTick) => window_manager.query_probe(),
+                Event::UserEvent(UserEvent::ProbeState { state, timed_out }) => {
+                    // A timeout carries no state of its own: report what the page last said.
+                    let state = if timed_out {
+                        last_probe_state.take()
+                    } else {
+                        state
+                    };
+                    last_probe_state = state.clone();
+                    // A covered window never paints, so a page's own result must not wait for it.
+                    let done = match &launch_probe {
+                        Some(probe) if probe.wait_for_result => !state["result"].is_null(),
+                        _ => state["painted"] == true,
+                    };
+                    if (done || timed_out)
+                        && let Some(probe) = launch_probe.take()
+                    {
+                        let mut state = state;
+                        state["completed"] = done.into();
+                        (probe.report)(state);
+                        *control_flow = ControlFlow::ExitWithCode(i32::from(!done));
+                    }
+                }
                 Event::WindowEvent {
                     window_id,
                     event: WindowEvent::DroppedFile(path),
@@ -1448,8 +1842,9 @@ impl RustFrameBuilder {
                     }
                 }
                 Event::Reopen { .. } => window_manager.focus_primary(),
+                Event::LoopDestroyed => window_manager.settle_web_storage(),
                 Event::MainEventsCleared => {
-                    if window_manager.windows.is_empty() {
+                    if window_manager.windows.is_empty() && sheet_window.is_none() {
                         *control_flow = ControlFlow::Exit;
                     }
                     pump_linux_events();
@@ -1568,6 +1963,15 @@ enum UserEvent {
     },
     OpenFiles {
         paths: Vec<PathBuf>,
+    },
+    Consent {
+        body: String,
+    },
+    Reload,
+    ProbeTick,
+    ProbeState {
+        state: Value,
+        timed_out: bool,
     },
 }
 
@@ -2144,10 +2548,10 @@ fn audit_sensitive_request(window_id: &str, method: &str, status: &str, error_co
         "errorCode": error_code,
         "paramsRedacted": true,
     });
-    if let Some(parent) = Path::new(&path).parent() {
-        if fs::create_dir_all(parent).is_err() {
-            return;
-        }
+    if let Some(parent) = Path::new(&path).parent()
+        && fs::create_dir_all(parent).is_err()
+    {
+        return;
     }
     if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = writeln!(file, "{payload}");
@@ -3004,6 +3408,118 @@ fn normalize_window_route(value: &str) -> Result<String> {
     Ok(normalized)
 }
 
+const PROBE_SCRIPT: &str = r#"(() => {
+    if (window.top !== window) return;
+    window.addEventListener("load", () => requestAnimationFrame(() => requestAnimationFrame(() => {
+        window.__rustframePaintedAt = Date.now();
+    })), { once: true });
+})();"#;
+
+const PROBE_QUERY_SCRIPT: &str = r#"JSON.stringify({
+    painted: Boolean(window.__rustframePaintedAt),
+    paintedAt: window.__rustframePaintedAt || null,
+    title: document.title,
+    visible: document.visibilityState,
+    result: document.documentElement.dataset.result || null
+})"#;
+
+/// A Content Security Policy does not cover WebRTC or device capture, so hosted documents lose
+/// those entry points in every frame before their own scripts run.
+const DOCUMENT_HARDENING_SCRIPT: &str = r#"(() => {
+    for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "WebTransport"]) {
+        try { Object.defineProperty(window, name, { value: undefined, configurable: false, writable: false }); } catch {}
+    }
+    try { Object.defineProperty(Navigator.prototype, "mediaDevices", { value: undefined, configurable: false }); } catch {}
+    try { Object.defineProperty(Navigator.prototype, "geolocation", { value: undefined, configurable: false }); } catch {}
+})();"#;
+
+/// The origin prefix, with a trailing slash, that a window may navigate within.
+fn navigation_origin(url: &str) -> String {
+    let after_scheme = url.find("://").map_or(0, |index| index + 3);
+    let end = url[after_scheme..]
+        .find('/')
+        .map_or(url.len(), |index| after_scheme + index);
+    format!("{}/", &url[..end])
+}
+
+/// Keeps windows on their own origin. Without this, a page could navigate to a remote site that
+/// would then receive the injected native bridge.
+fn navigation_allowed(origin: &str, url: &str) -> bool {
+    let inner = url.strip_prefix("blob:").unwrap_or(url);
+    let same_origin = |origin: &str| {
+        inner
+            .strip_prefix(origin.trim_end_matches('/'))
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', '?', '#']))
+    };
+    matches!(url, "about:blank" | "about:srcdoc")
+        || same_origin(origin)
+        // WebView2 serves the `app` scheme from this loopback-only host.
+        || (origin == APP_URL
+            && (same_origin("http://app.localhost/") || same_origin("https://app.localhost/")))
+}
+
+/// Gives each app its own browser storage. Linux and Windows use the web context directory.
+#[cfg(target_os = "macos")]
+fn isolate_web_storage<'a>(builder: WebViewBuilder<'a>, directory: &Path) -> WebViewBuilder<'a> {
+    use sha2::{Digest, Sha256};
+    use wry::WebViewBuilderExtDarwin;
+
+    let supported = fs::read_to_string("/System/Library/CoreServices/SystemVersion.plist")
+        .ok()
+        .and_then(|plist| {
+            let version = plist.split("<key>ProductVersion</key>").nth(1)?;
+            let version = version.split("<string>").nth(1)?;
+            version.split('.').next()?.trim().parse::<u32>().ok()
+        })
+        .is_some_and(|major| major >= 14);
+    if !supported {
+        // shortcut: macOS 13 and older cannot name a store, so storage lasts one session there;
+        // RustFrame.db still persists. Remove once macOS 14 is the minimum.
+        return builder.with_incognito(true);
+    }
+    let digest = Sha256::digest(directory.to_string_lossy().as_bytes());
+    let mut identifier = [0_u8; 16];
+    identifier.copy_from_slice(&digest[..16]);
+    builder.with_data_store_identifier(identifier)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn isolate_web_storage<'a>(builder: WebViewBuilder<'a>, _directory: &Path) -> WebViewBuilder<'a> {
+    builder
+}
+
+fn spawn_live_reload(proxy: EventLoopProxy<UserEvent>, stamp: Box<dyn Fn() -> u64 + Send>) {
+    thread::spawn(move || {
+        let mut last = stamp();
+        loop {
+            thread::sleep(Duration::from_millis(250));
+            let current = stamp();
+            if current != last {
+                last = current;
+                if proxy.send_event(UserEvent::Reload).is_err() {
+                    return;
+                }
+            }
+        }
+    });
+}
+
+fn spawn_probe_ticks(proxy: EventLoopProxy<UserEvent>, timeout: Duration) {
+    thread::spawn(move || {
+        let started = Instant::now();
+        while started.elapsed() < timeout {
+            thread::sleep(Duration::from_millis(25));
+            if proxy.send_event(UserEvent::ProbeTick).is_err() {
+                return;
+            }
+        }
+        let _ = proxy.send_event(UserEvent::ProbeState {
+            state: Value::Null,
+            timed_out: true,
+        });
+    });
+}
+
 fn window_url(dev_url: Option<&str>, route: &str) -> String {
     if let Some(url) = dev_url {
         let base = url.trim_end_matches('/');
@@ -3016,7 +3532,7 @@ fn window_url(dev_url: Option<&str>, route: &str) -> String {
 }
 
 fn load_database_capability(
-    assets: EmbeddedAssetRouter,
+    assets: &EmbeddedAssetRouter,
     app_id: Option<String>,
     data_dir: Option<PathBuf>,
     config: Option<EmbeddedDatabaseConfig>,
@@ -3056,7 +3572,7 @@ fn load_database_capability(
     .map(Some)
 }
 
-fn embedded_text_asset(assets: EmbeddedAssetRouter, path: &str) -> Result<String> {
+fn embedded_text_asset(assets: &EmbeddedAssetRouter, path: &str) -> Result<String> {
     let bytes = assets.get(path).ok_or_else(|| {
         RuntimeError::InvalidConfiguration(format!("embedded asset '{path}' is missing"))
     })?;
@@ -3098,7 +3614,7 @@ fn resolve_runtime_data_path(
 }
 
 fn asset_response(
-    assets: EmbeddedAssetRouter,
+    assets: &EmbeddedAssetRouter,
     request: Request<Vec<u8>>,
     content_security_policy: Option<&str>,
 ) -> Response<Cow<'static, [u8]>> {
@@ -3188,7 +3704,13 @@ fn build_webview(builder: WebViewBuilder<'_>, window: &Window) -> Result<WebView
 fn prepare_linux_runtime() -> Result<()> {
     use gtk::prelude::DisplayExtManual;
 
-    gtk::init().map_err(|error| RuntimeError::InvalidConfiguration(error.to_string()))?;
+    // Wayland sessions run RustFrame through XWayland, which every major desktop ships.
+    gtk::gdk::set_allowed_backends("x11");
+    gtk::init().map_err(|error| {
+        RuntimeError::InvalidConfiguration(format!(
+            "no X11 display is available ({error}); on a Wayland-only session, enable XWayland"
+        ))
+    })?;
 
     let display = gtk::gdk::Display::default()
         .ok_or_else(|| RuntimeError::InvalidConfiguration("GTK display is not available".into()))?;
@@ -3275,6 +3797,46 @@ mod tests {
             )),
             _ => None,
         }
+    }
+
+    #[test]
+    fn navigation_stays_on_the_app_origin() {
+        for allowed in [
+            "app://localhost/",
+            "app://localhost/reader?id=1#top",
+            "http://app.localhost/",
+            "about:blank",
+            "about:srcdoc",
+            "blob:app://localhost/3f0c",
+        ] {
+            assert!(
+                super::navigation_allowed("app://localhost/", allowed),
+                "{allowed}"
+            );
+        }
+        for denied in [
+            "https://example.com/",
+            "app://localhost.example.com/",
+            "http://app.localhost.example.com/",
+            "blob:https://example.com/3f0c",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "data:text/html,hi",
+        ] {
+            assert!(
+                !super::navigation_allowed("app://localhost/", denied),
+                "{denied}"
+            );
+        }
+
+        let dev = super::navigation_origin("http://127.0.0.1:5173/reader");
+        assert_eq!(dev, "http://127.0.0.1:5173/");
+        assert!(super::navigation_allowed(
+            &dev,
+            "http://127.0.0.1:5173/next"
+        ));
+        assert!(!super::navigation_allowed(&dev, "http://127.0.0.1:51730/"));
+        assert!(!super::navigation_allowed(&dev, "http://app.localhost/"));
     }
 
     #[test]
@@ -3683,7 +4245,7 @@ mod tests {
     fn loads_embedded_database_from_assets() {
         let temp = tempfile::tempdir().unwrap();
         let database = load_database_capability(
-            EmbeddedAssetRouter { fetch: fixture },
+            &EmbeddedAssetRouter::from_source(fixture),
             Some("orbit_desk".into()),
             Some(temp.path().join("data")),
             Some(EmbeddedDatabaseConfig {
@@ -3716,7 +4278,7 @@ mod tests {
         }
 
         let response = asset_response(
-            EmbeddedAssetRouter { fetch: fixture },
+            &EmbeddedAssetRouter::from_source(fixture),
             Request::builder()
                 .uri("app://localhost/dashboard")
                 .body(Vec::new())
@@ -3735,7 +4297,7 @@ mod tests {
     #[test]
     fn asset_response_returns_not_found_for_missing_extension_asset() {
         let response = asset_response(
-            EmbeddedAssetRouter { fetch: |_| None },
+            &EmbeddedAssetRouter::from_source(|_| None),
             Request::builder()
                 .uri("app://localhost/missing.js")
                 .body(Vec::new())
@@ -3749,7 +4311,7 @@ mod tests {
     #[test]
     fn database_loader_returns_none_when_database_is_not_configured() {
         let result =
-            load_database_capability(EmbeddedAssetRouter { fetch: fixture }, None, None, None)
+            load_database_capability(&EmbeddedAssetRouter::from_source(fixture), None, None, None)
                 .unwrap();
 
         assert!(result.is_none());
@@ -3758,7 +4320,7 @@ mod tests {
     #[test]
     fn database_loader_requires_app_id_when_database_is_enabled() {
         let error = load_database_capability(
-            EmbeddedAssetRouter { fetch: fixture },
+            &EmbeddedAssetRouter::from_source(fixture),
             None,
             None,
             Some(EmbeddedDatabaseConfig {

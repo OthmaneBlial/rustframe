@@ -27,6 +27,7 @@ mod local_first;
 mod manifest;
 mod migration;
 mod packaging;
+mod player;
 mod project;
 mod release_verification;
 mod runner;
@@ -557,16 +558,22 @@ fn main() {
 
 fn run() -> CliResult<()> {
     let cli = Cli::parse();
+    if let CliCommand::Run(args) = &cli.command {
+        return player::run(args);
+    }
+    if let CliCommand::Bundle(args) = &cli.command {
+        return player::bundle(args);
+    }
     if let CliCommand::New(args) = &cli.command {
         return command_new_v1(args);
     }
     if let CliCommand::Doctor(args) = &cli.command {
         return command_doctor(args.json);
     }
-    if let CliCommand::Capabilities(args) = &cli.command {
-        if let CapabilitiesCommand::Diff { old, new, json } = &args.command {
-            return command_capabilities_diff(old, new, *json);
-        }
+    if let CliCommand::Capabilities(args) = &cli.command
+        && let CapabilitiesCommand::Diff { old, new, json } = &args.command
+    {
+        return command_capabilities_diff(old, new, *json);
     }
     if let CliCommand::Release(args) = &cli.command {
         match &args.command {
@@ -578,7 +585,11 @@ fn run() -> CliResult<()> {
     let name = project::project_name(&project_dir)?;
 
     match cli.command {
-        CliCommand::New(_) | CliCommand::Doctor(_) | CliCommand::Release(_) => unreachable!(),
+        CliCommand::Run(_)
+        | CliCommand::Bundle(_)
+        | CliCommand::New(_)
+        | CliCommand::Doctor(_)
+        | CliCommand::Release(_) => unreachable!(),
         CliCommand::Dev(args) => command_dev(&project_dir, &name, args.dev_url, args.open_devtools),
         CliCommand::Validate(args) => command_validate(&project_dir, &name, args.json),
         CliCommand::Inspect(args) => command_inspect_v1(&project_dir, &name, &args),
@@ -801,7 +812,7 @@ fn doctor_check_json(check: &CheckLine) -> serde_json::Value {
         ),
         "Rust toolchain" => (
             "RF-DOCTOR-002",
-            Some("rustup toolchain install 1.88.0"),
+            Some("rustup toolchain install 1.92.0"),
             "rust-and-cargo",
         ),
         "Host triple" => ("RF-DOCTOR-003", Some("rustc -vV"), "rust-and-cargo"),
@@ -901,13 +912,13 @@ fn command_dev(
                 frontend_command,
                 "frontend dev server",
             )?);
-            if let Some(url) = active_dev_url.as_deref() {
-                if let Err(error) = wait_for_dev_url(url, Duration::from_secs(30)) {
-                    if let Some(child) = frontend.as_mut() {
-                        stop_child_process_tree(child);
-                    }
-                    return Err(error);
+            if let Some(url) = active_dev_url.as_deref()
+                && let Err(error) = wait_for_dev_url(url, Duration::from_secs(30))
+            {
+                if let Some(child) = frontend.as_mut() {
+                    stop_child_process_tree(child);
                 }
+                return Err(error);
             }
         }
         let project = workspace.to_path_buf();
@@ -4023,13 +4034,14 @@ fn inspect_database_assets(app: &AppProject, data_dir: &Path) -> CliResult<serde
         })
         .unwrap_or_default();
 
-    if let Some(schema) = &schema {
-        if schema.version > 1 && migration_files.is_empty() {
-            warnings.push(format!(
-                "schema version {} is greater than 1 but no SQL migrations were found",
-                schema.version
-            ));
-        }
+    if let Some(schema) = &schema
+        && schema.version > 1
+        && migration_files.is_empty()
+    {
+        warnings.push(format!(
+            "schema version {} is greater than 1 but no SQL migrations were found",
+            schema.version
+        ));
     }
 
     Ok(json!({
@@ -6599,10 +6611,7 @@ mod tests {
                 "rust-embed = { version = \"8.11.0\", features = [\"include-exclude\"] }"
             )
         );
-        assert!(cargo.contains(&format!(
-            "rustframe = {{ package = \"rustframe-runtime\", version = \"={}\" }}",
-            env!("CARGO_PKG_VERSION")
-        )));
+        assert!(cargo.contains(&format!("tag = \"v{}\"", env!("CARGO_PKG_VERSION"))));
         assert!(!cargo.contains("rustframe = { package = \"rustframe-runtime\", path ="));
         assert!(main.contains("#[derive(RustEmbed)]"));
         assert!(main.contains("#[folder = \"..\"]"));

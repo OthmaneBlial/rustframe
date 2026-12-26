@@ -18,7 +18,8 @@ pub use database::{
 };
 #[cfg(feature = "desktop")]
 pub use desktop::{
-    EmbeddedAssets, FrontendSecurity, FrontendTrust, RustFrame, RustFrameBuilder, WindowOptions,
+    ConsentDecision, EmbeddedAssets, FILESYSTEM_GRANTS_FILE_NAME, FrontendSecurity, FrontendTrust,
+    RustFrame, RustFrameBuilder, WindowOptions, show_error,
 };
 pub use error::{Result, RuntimeError};
 pub use ipc::{

@@ -3,17 +3,12 @@ all-features = true
 
 [advisories]
 ignore = [
-  { id = "RUSTSEC-2024-0370", reason = "Unmaintained proc-macro-error is transitive through the GTK3 desktop backend; no vulnerability is reported and upstream replacement is tracked." },
-  { id = "RUSTSEC-2024-0411", reason = "Unmaintained GTK3 binding required by the current wry Linux backend; no vulnerability is reported and GTK4 migration is tracked." },
-  { id = "RUSTSEC-2024-0412", reason = "Unmaintained GTK3 binding required by the current wry Linux backend; no vulnerability is reported and GTK4 migration is tracked." },
-  { id = "RUSTSEC-2024-0413", reason = "Unmaintained GTK3 binding required by the current wry Linux backend; no vulnerability is reported and GTK4 migration is tracked." },
-  { id = "RUSTSEC-2024-0414", reason = "Unmaintained GTK3 binding required by the current wry Linux backend; no vulnerability is reported and GTK4 migration is tracked." },
-  { id = "RUSTSEC-2024-0415", reason = "Unmaintained GTK3 binding required by the current wry Linux backend; no vulnerability is reported and GTK4 migration is tracked." },
-  { id = "RUSTSEC-2024-0416", reason = "Unmaintained GTK3 binding required by the current wry Linux backend; no vulnerability is reported and GTK4 migration is tracked." },
-  { id = "RUSTSEC-2024-0417", reason = "Unmaintained GTK3 binding required by the current wry Linux backend; no vulnerability is reported and GTK4 migration is tracked." },
-  { id = "RUSTSEC-2024-0418", reason = "Unmaintained GTK3 binding required by the current wry Linux backend; no vulnerability is reported and GTK4 migration is tracked." },
-  { id = "RUSTSEC-2024-0419", reason = "Unmaintained GTK3 binding required by the current wry Linux backend; no vulnerability is reported and GTK4 migration is tracked." },
-  { id = "RUSTSEC-2024-0420", reason = "Unmaintained GTK3 binding required by the current wry Linux backend; no vulnerability is reported and GTK4 migration is tracked." },
+  { id = "RUSTSEC-2026-0367", reason = "cargo-packager 0.11.8 pins zip 0.6 with no fixed release. It only iterates entries of toolchain archives fetched over HTTPS from tauri-apps releases and writes regular files under enclosed_name(); it never restores Unix modes. Remove when cargo-packager updates." },
+  { id = "RUSTSEC-2026-0368", reason = "cargo-packager 0.11.8 pins zip 0.6 with no fixed release. It only iterates entries of toolchain archives fetched over HTTPS from tauri-apps releases and writes regular files under enclosed_name(); it never calls ZipArchive::extract or creates symlinks. Remove when cargo-packager updates." },
+  { id = "RUSTSEC-2026-0369", reason = "cargo-packager 0.11.8 pins zip 0.6 with no fixed release. It only iterates entries of toolchain archives fetched over HTTPS from tauri-apps releases and writes regular files under enclosed_name(); it never calls extract() or applies permissions. Remove when cargo-packager updates." },
+  { id = "RUSTSEC-2026-0429", reason = "cargo-packager 0.11.8 pins zip 0.6 with no fixed release. It only iterates entries of toolchain archives fetched over HTTPS from tauri-apps releases and writes regular files under enclosed_name(); it never calls ZipArchive::extract. Remove when cargo-packager updates." },
+  { id = "RUSTSEC-2026-0545", reason = "cargo-packager 0.11.8 pins zip 0.6 with no fixed release. It only iterates entries of toolchain archives fetched over HTTPS from tauri-apps releases and writes regular files under enclosed_name(); no AES archive is opened. Remove when cargo-packager updates." },
+  { id = "RUSTSEC-2026-0548", reason = "cargo-packager 0.11.8 pins zip 0.6 with no fixed release. It only iterates entries of toolchain archives fetched over HTTPS from tauri-apps releases and writes regular files under enclosed_name(); ZipStreamReader is not used. Remove when cargo-packager updates." },
 ]
 
 [licenses]

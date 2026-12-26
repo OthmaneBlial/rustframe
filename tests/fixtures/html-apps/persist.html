@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<title>Persistence check</title>
+<script type="application/rustframe+json">
+{ "id": "persist-check", "database": { "tables": [{ "name": "visits", "columns": [{ "name": "at", "type": "text", "required": true }] }] } }
+</script>
+<h1>Persistence check</h1>
+<script>
+(async () => {
+  const finish = result => { document.documentElement.dataset.result = JSON.stringify(result); };
+  try {
+    const { db } = window.RustFrame;
+    await db.insert("visits", { at: new Date().toISOString() });
+    const rows = await db.list("visits");
+    const local = Number(localStorage.getItem("visits") || 0) + 1;
+    localStorage.setItem("visits", local);
+    finish({ database: rows.length, localStorage: local });
+  } catch (error) {
+    finish({ error: String(error) });
+  }
+})();
+</script>
+</html>

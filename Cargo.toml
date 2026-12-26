@@ -1,11 +1,11 @@
 [workspace]
 members = ["crates/rustframe", "crates/rustframe-cli", "examples/capability-demo"]
 exclude = ["fuzz"]
-resolver = "2"
+resolver = "3"
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.92"
 license = "MIT"
 repository = "https://github.com/OthmaneBlial/rustframe"
 

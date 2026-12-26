@@ -240,15 +240,16 @@ impl FsCapability {
         })?;
         // Re-selecting a retained directory must preserve opaque document URIs.
         // Never reuse a broader permission, an ephemeral grant, or a revoked grant.
-        if persistent && kind == FsGrantKind::Directory {
-            if let Some(existing) = grants.values().find(|stored| {
+        if persistent
+            && kind == FsGrantKind::Directory
+            && let Some(existing) = grants.values().find(|stored| {
                 stored.path == canonical
                     && stored.grant.persistent
                     && stored.grant.kind == kind
                     && stored.grant.access == access
-            }) {
-                return Ok(existing.grant.clone());
-            }
+            })
+        {
+            return Ok(existing.grant.clone());
         }
         let id = format!(
             "grant-{}",
@@ -1391,10 +1392,10 @@ fn audit_shell_event(
         "error": error,
     });
 
-    if let Some(parent) = Path::new(&path).parent() {
-        if fs::create_dir_all(parent).is_err() {
-            return;
-        }
+    if let Some(parent) = Path::new(&path).parent()
+        && fs::create_dir_all(parent).is_err()
+    {
+        return;
     }
 
     if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {

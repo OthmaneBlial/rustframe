@@ -2,6 +2,11 @@
 
 RustFrame is designed for bundled local-first workflow tools. Its security boundary is native IPC, not the JavaScript wrapper.
 
+## Two ways to run
+
+- **Your own project** (`rustframe new`): you trust the frontend you ship, and the manifest limits what it can reach.
+- **An HTML file from anywhere** (`rustframe run`, `rustframe bundle`): the file may come from a stranger or an AI assistant. A person approves it on a sheet before any of its code runs. The rules in [HTML apps](#html-apps) apply.
+
 ## Protected assets
 
 - The user's SQLite data, backups, and restored state.
@@ -45,6 +50,26 @@ window:create
 ```
 
 The native dispatcher checks permissions before execution. Hiding a method from JavaScript is defense in depth, not authorization.
+
+## HTML apps
+
+What `rustframe run` enforces for a file it did not write:
+
+- The sheet appears before the page loads. Approval is tied to a SHA-256 of every served byte. If anything changes, the sheet returns and saved folder access is removed.
+- The page is served from an in-memory copy. A single file cannot request its neighbours. Folders skip hidden files, `node_modules` and symbolic links.
+- A Content Security Policy blocks every origin that was not switched on. It also blocks frames, form posts and plug-ins. Navigation away from the app and new browser windows are refused.
+- WebRTC, WebTransport, camera, microphone and location entry points are removed before page scripts run, because a Content Security Policy does not cover them.
+- Native calls are checked in Rust for each window. Shell commands are never available.
+- Each app has its own browser storage and database.
+
+What it does not do:
+
+- It is not an operating-system sandbox. A flaw in the system WebView itself is outside this boundary, so keep the system updated.
+- DNS prefetching depends on the WebView. A hostile page may be able to cause a name lookup even while requests are blocked.
+- A site you allow can receive anything the app can see.
+- A page can use inline scripts and `eval`, because ordinary HTML files need them. The limits above are what contain it.
+
+`scripts/verify_html_apps.mjs` opens real windows on macOS, Windows and Linux and fails if a denied page reaches a local server, a file or a native call. It then allows one origin and requires that it does work, so the denials are meaningful.
 
 ## Filesystem boundary
 

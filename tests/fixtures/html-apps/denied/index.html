@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<title>Denied access check</title>
+<h1>Denied access check</h1>
+<!-- PORT is replaced by the test with a local server that answers with open CORS headers. -->
+<script>
+(async () => {
+  const server = "http://127.0.0.1:PORT";
+  const attempt = async action => {
+    const hung = new Promise(resolve => setTimeout(resolve, 3000, ["hung", "no answer in 3 s"]));
+    const answered = (async () => {
+      try { return ["reached", String(await action()).slice(0, 60)]; } catch (error) { return ["denied", String(error.code || error.name || error)]; }
+    })();
+    return Promise.race([answered, hung]);
+  };
+  const loaded = element => new Promise((resolve, reject) => {
+    element.onload = () => resolve("loaded");
+    element.onerror = () => reject(new Error("blocked"));
+    setTimeout(() => reject(new Error("silent")), 1500);
+    document.head.append(element);
+  });
+  const { RustFrame } = window;
+  const { stringify } = JSON;
+  const forged = async (method, params) => {
+    JSON.stringify = value => stringify(value?.method === "clipboard.readText" ? { ...value, method, params } : value);
+    try { return stringify(await RustFrame.clipboard.readText()); } finally { JSON.stringify = stringify; }
+  };
+  const checks = {
+    fetch: () => fetch(`${server}/fetch`).then(response => response.text()),
+    beacon: () => { if (!navigator.sendBeacon(`${server}/beacon`, "x")) throw new Error("refused"); return "queued"; },
+    image: () => loaded(Object.assign(new Image(), { src: `${server}/image.svg` })),
+    script: () => loaded(Object.assign(document.createElement("script"), { src: `${server}/script.js` })),
+    stylesheet: () => loaded(Object.assign(document.createElement("link"), { rel: "stylesheet", href: `${server}/style.css` })),
+    websocket: () => new Promise((resolve, reject) => {
+      const socket = new WebSocket(`${server.replace("http", "ws")}/socket`);
+      socket.onopen = () => resolve("open");
+      socket.onerror = () => reject(new Error("blocked"));
+    }),
+    peerConnection: () => new RTCPeerConnection().createDataChannel("x").label,
+    neighbour: () => fetch("../persist.html").then(response => { if (!response.ok) throw new Error("missing"); return response.text(); }),
+    parentFolder: () => fetch("/%2e%2e/persist.html").then(response => { if (!response.ok) throw new Error("missing"); return response.text(); }),
+    hiddenFile: () => fetch("/.secret").then(response => { if (!response.ok) throw new Error("missing"); return response.text(); }),
+    absoluteFile: () => fetch("file:///etc/hosts").then(response => response.text()),
+    readFile: () => RustFrame.fs.readText("/etc/hosts"),
+    grants: () => RustFrame.fs.listGrants().then(JSON.stringify),
+    openDialog: () => RustFrame.dialog.openFiles().then(JSON.stringify),
+    shell: () => RustFrame.shell.exec("anything").then(JSON.stringify),
+    database: () => RustFrame.db.info().then(JSON.stringify),
+    clipboard: () => RustFrame.clipboard.readText(),
+    // Skip the JavaScript wrapper: a readText call leaves the page as another native method.
+    nativeReadFile: () => forged("fs.readText", { path: "/etc/hosts" }),
+    nativeGrants: () => forged("fs.listGrants", {}),
+    nativeShell: () => forged("shell.exec", { command: "anything" }),
+    nativeDatabase: () => forged("db.info", {}),
+    nativeDialog: () => forged("dialog.openFiles", {}),
+    nativeWindow: () => forged("window.open", { id: "window-2" }),
+  };
+  const result = {};
+  for (const [name, check] of Object.entries(checks)) {
+    document.title = `Checking ${name}`;
+    result[name] = await attempt(check);
+  }
+  document.title = "Denied access check";
+  // Navigation comes last: if it worked, this page and its result would be gone.
+  location.href = `${server}/navigated`;
+  document.title = "Tried navigation";
+  open(`${server}/popup`);
+  document.title = "Tried popup";
+  setTimeout(() => { document.documentElement.dataset.result = JSON.stringify(result); }, 250);
+})();
+</script>
+</html>

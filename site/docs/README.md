@@ -4,6 +4,7 @@ RustFrame is a Rust workspace for local-first desktop workflow tools that should
 
 ## Start Here
 
+- [Run and Bundle HTML Files](./html-apps.md)
 - [Getting Started](./getting-started.md)
 - [Choosing RustFrame](./choosing-rustframe.md)
 - [Architecture Overview](./architecture-overview.md)

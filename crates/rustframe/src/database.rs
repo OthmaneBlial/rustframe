@@ -525,8 +525,10 @@ impl DatabaseCapability {
         let connection = self.connection.borrow();
         connection
             .query_row(&sql, rusqlite::params_from_iter(values), |row| {
-                row.get::<_, u64>(0)
+                row.get::<_, i64>(0)
             })
+            // COUNT(*) is never negative.
+            .map(|count| count as u64)
             .map_err(Into::into)
     }
 

@@ -2,7 +2,7 @@
 name = "rustframe-runtime"
 version = "0.1.0-rc.4"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.92"
 description = "Runtime for frontend-first, local-first desktop workflow tools"
 license = "MIT"
 repository = "https://github.com/OthmaneBlial/rustframe"
@@ -14,14 +14,14 @@ name = "rustframe"
 
 [features]
 default = ["desktop"]
-desktop = ["dep:arboard", "dep:getrandom", "dep:gtk", "dep:mime_guess", "dep:rfd", "dep:single-instance", "dep:tao", "dep:wry"]
+desktop = ["dep:arboard", "dep:getrandom", "dep:gtk", "dep:mime_guess", "dep:muda", "dep:rfd", "dep:single-instance", "dep:tao", "dep:wry"]
 
 [dependencies]
 arboard = { version = "3.6.1", optional = true }
 base64 = "0.23.1"
-dirs = "6.0.0"
-getrandom = { version = "0.3.4", optional = true }
-rusqlite = { version = "0.37.0", features = ["backup", "bundled"] }
+dirs = "7.0.0"
+getrandom = { version = "0.4.2", optional = true }
+rusqlite = { version = "0.44.0", features = ["backup", "bundled"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sha2 = "0.11.0"
@@ -37,15 +37,20 @@ version = "0.17.2"
 optional = true
 
 [dependencies.tao]
-version = "0.34.6"
+version = "0.38.0"
 optional = true
 
 [dependencies.wry]
-version = "0.55.1"
+version = "0.58.2"
 optional = true
 
 [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))'.dependencies.gtk]
-version = "0.18"
+version = "0.19"
+optional = true
+
+[target.'cfg(target_os = "macos")'.dependencies.muda]
+version = "0.22.3"
+default-features = false
 optional = true
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies.single-instance]

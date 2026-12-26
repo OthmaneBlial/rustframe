@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@2eae45db285e407f22119950686d47e1101e071b # 1.88.0
+      - uses: dtolnay/rust-toolchain@8cab4547655b62d0ed0d7dbbfdf65b310593c75c # 1.92.0
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@2eae45db285e407f22119950686d47e1101e071b # 1.88.0
+      - uses: dtolnay/rust-toolchain@8cab4547655b62d0ed0d7dbbfdf65b310593c75c # 1.92.0
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -76,6 +76,10 @@ jobs:
           npm --prefix packages/rustframe-api test
           npm --prefix packages/rustframe-api run build
           (cd packages/rustframe-api && npm pack --dry-run)
+          # New projects carry this copy, so it must match the published source.
+          for file in index.js index.d.ts; do
+            cmp "packages/rustframe-api/dist/$file" "crates/rustframe-cli/templates/api/$file"
+          done
 
       - name: Verify public documentation and schema contracts
         run: |
@@ -113,17 +117,16 @@ jobs:
           test -s "$scratch/research-desk-capabilities.json"
           test -s "$scratch/research-desk-export/export-manifest.json"
           (cd "$scratch/research-desk-export" && sha256sum --check SHA256SUMS)
-          api_tarball="$(cd packages/rustframe-api && npm pack --pack-destination "$scratch" | tail -n 1)"
-          (cd "$scratch" && "$cli" new standalone --template vanilla-ts)
-          npm --prefix "$scratch/standalone" install "$scratch/$api_tarball"
+          node scripts/verify_standalone.mjs --cli "$cli" --output "$scratch/starters"
+          (cd "$scratch" && "$cli" new standalone --template vanilla-ts --install)
           env -u RUSTFRAME_RUNTIME_PATH "$cli" --project "$scratch/standalone" eject
           if grep --fixed-strings "${{ github.workspace }}" "$scratch/standalone/native/Cargo.toml"; then
             echo "generated project leaked a repository path" >&2
             exit 1
           fi
           cli_version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' crates/rustframe-cli/Cargo.toml | head -n 1)"
-          grep --fixed-strings "package = \"rustframe-runtime\", version = \"=$cli_version\"" "$scratch/standalone/native/Cargo.toml"
-          mv "$scratch/standalone/native" "$scratch/registry-contract"
+          grep --fixed-strings "tag = \"v$cli_version\"" "$scratch/standalone/native/Cargo.toml"
+          mv "$scratch/standalone/native" "$scratch/ejected-contract"
           "$cli" --project "$scratch/standalone" validate
           "$cli" --project "$scratch/standalone" build
           RUSTFRAME_SMOKE_TEST=1 \
@@ -163,7 +166,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@2eae45db285e407f22119950686d47e1101e071b # 1.88.0
+      - uses: dtolnay/rust-toolchain@8cab4547655b62d0ed0d7dbbfdf65b310593c75c # 1.92.0
       - name: Install Linux WebView dependencies
         shell: bash
         run: |

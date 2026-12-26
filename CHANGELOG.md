@@ -4,8 +4,30 @@ All notable RustFrame changes are documented here. RustFrame follows [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- `rustframe run app.html` opens an HTML file or folder in a native window from a prebuilt player. It needs no Rust, Node.js or build step, saves data in SQLite, and keeps files and the network closed.
+- A permission sheet appears before any app code runs. It returns when the file changes. `--inspect` prints the same facts without opening the app.
+- `rustframe bundle app.html` makes a standalone app: an ad-hoc signed `.app` and zip on macOS, or one executable on Windows and Linux.
+- Runtime builder methods for hosts of external HTML: `asset_source`, `document_mode`, `consent_sheet`, `web_storage_dir` and `live_reload`.
+- macOS apps have a standard menu, so copy, paste, undo and quit shortcuts work.
+- CI opens real windows on macOS, Windows and Linux to test persistence, denied access and bundles.
+
+### Changed
+
+- New projects carry the frontend API in `vendor/rustframe-api` and take the runtime from the matching GitHub tag, so creating an app no longer depends on npm or crates.io publications.
+- Rust 1.92 is now required to build from source. Updated `wry` to 0.58, `tao` to 0.38 and `rusqlite` to 0.44.
+- On Wayland, windows open through XWayland instead of failing.
+
+### Security
+
+- Windows can no longer navigate away from the app's own origin, and native calls from any other origin are ignored.
+- Resolved all open npm and Cargo advisories that have a fix.
+
 ### Fixed
 
+- TypeScript starters include a `tsconfig.json` and pass `npm run typecheck`; generated table types now satisfy the frontend API.
+- The Svelte starter uses the Svelte 5 `mount` API.
 - Missing restore inputs fail without creating empty SQLite files; backup and restore sources open read-only.
 
 - Research Desk limits the archive and search results to the active workspace without deleting other workspaces' records, and keeps the selected document within the visible results.
