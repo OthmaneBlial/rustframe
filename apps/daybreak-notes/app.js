@@ -114,10 +114,17 @@ async function refreshNotes() {
     });
 }
 
+// Marks the fields that need attention and moves the keyboard to the first one.
+function showInvalid(inputs, isValid = (input) => input.value.trim() !== "") {
+    inputs.forEach((input) => input.setAttribute("aria-invalid", String(!isValid(input))));
+    inputs.find((input) => !isValid(input))?.focus();
+}
+
 async function saveNote() {
     const title = elements.noteTitle.value.trim();
     const body = elements.noteBody.value.trim();
 
+    showInvalid([elements.noteTitle]);
     if (!title) {
         writeStatus("Give the note a title before saving it.");
         return;

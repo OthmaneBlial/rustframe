@@ -37,6 +37,9 @@ done
 npm --prefix apps/research-desk run build
 "$cli_binary" --project apps/research-desk validate
 
+# Keyboard journeys and axe checks run on seeded in-memory data, not on the native runtime.
+npm --prefix site test -- tests/templates.spec.mjs
+
 # The generator check proves site/showcase.json still comes only from accepted manifests.
 node scripts/validate_template_registry.mjs
 echo "Verified 7 template manifests with fixed v1 profiles."

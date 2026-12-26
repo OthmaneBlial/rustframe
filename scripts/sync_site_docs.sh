@@ -17,4 +17,10 @@ mkdir -p "$repo_root/site/schemas/file-associations/v1"
 cp "$repo_root/schemas/file-associations/v1/file-associations.schema.json" \
   "$repo_root/site/schemas/file-associations/v1/"
 
+# llms.txt is what an AI assistant reads, so it carries the whole skill.
+{
+  cat "$repo_root/site/llms-header.txt"
+  sed '1,/^---$/{1!{/^---$/!d;};}' "$repo_root/skills/rustframe-html-app/SKILL.md" | sed '1,/^---$/d' | sed 's/^# Write/## Write/; s/^## Rules/### Rules/; s/^## Manifest/### Manifest/; s/^## API/### API/; s/^## Check/### Check/'
+} > "$repo_root/site/llms.txt"
+
 echo "Synced docs and public schemas into site/"

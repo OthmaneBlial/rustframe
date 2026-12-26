@@ -1,0 +1,18 @@
+# RustFrame
+
+> RustFrame opens an HTML file as a desktop app. The app gets its own window, a private SQLite database, the files a person picks, and no network. `rustframe run app.html` needs no Rust, Node.js or build step. `rustframe bundle app.html` makes a copy that runs without RustFrame.
+
+Free, MIT licensed, no telemetry. macOS, Windows and Linux.
+
+## Primary pages
+
+- [Home](https://othmaneblial.github.io/rustframe/): Try an app in the browser, install, compare.
+- [Run and bundle HTML files](https://othmaneblial.github.io/rustframe/docs/html-apps.md): The full guide.
+- [Documentation](https://othmaneblial.github.io/rustframe/docs.html): Every guide.
+- [API reference](https://othmaneblial.github.io/rustframe/docs/api-reference.md): Every method.
+- [Threat model](https://othmaneblial.github.io/rustframe/docs/threat-model.md): What is and is not protected.
+- [Example apps](https://github.com/OthmaneBlial/rustframe/tree/main/examples/html): Five complete single-file apps.
+- [Source](https://github.com/OthmaneBlial/rustframe)
+
+RustFrame also has full projects (`rustframe new`) with TypeScript, migrations and installers. Those need Rust and Node.js. The rest of this file covers single HTML files.
+

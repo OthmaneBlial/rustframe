@@ -167,6 +167,12 @@ async function refreshIncidents() {
     });
 }
 
+// Marks the fields that need attention and moves the keyboard to the first one.
+function showInvalid(inputs, isValid = (input) => input.value.trim() !== "") {
+    inputs.forEach((input) => input.setAttribute("aria-invalid", String(!isValid(input))));
+    inputs.find((input) => !isValid(input))?.focus();
+}
+
 async function saveIncident() {
     const title = elements.incidentTitle.value.trim();
     const service = elements.incidentService.value.trim();
@@ -174,11 +180,13 @@ async function saveIncident() {
     const dueOn = normalizeDate(elements.incidentDueOn.value.trim());
     const summary = elements.incidentSummary.value.trim();
 
+    showInvalid([elements.incidentTitle, elements.incidentService, elements.incidentOwner]);
     if (!title || !service || !owner) {
         writeLog("Title, service, and owner are required.");
         return;
     }
 
+    showInvalid([elements.incidentDueOn], () => Boolean(dueOn));
     if (!dueOn) {
         writeLog("Due by must use YYYY-MM-DD.");
         return;

@@ -336,3 +336,12 @@ input {
 .tag {
     border-radius: 999px;
 }
+
+[aria-invalid="true"] {
+    border-color: #d23b3b;
+}
+
+:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}

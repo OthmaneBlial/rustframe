@@ -156,12 +156,19 @@ async function refreshAssets() {
     });
 }
 
+// Marks the fields that need attention and moves the keyboard to the first one.
+function showInvalid(inputs, isValid = (input) => input.value.trim() !== "") {
+    inputs.forEach((input) => input.setAttribute("aria-invalid", String(!isValid(input))));
+    inputs.find((input) => !isValid(input))?.focus();
+}
+
 async function saveAsset() {
     const title = elements.titleInput.value.trim();
     const collection = elements.collectionInput.value.trim();
     const format = elements.formatInput.value.trim();
     const usage = elements.usageInput.value.trim();
 
+    showInvalid([elements.titleInput, elements.collectionInput, elements.formatInput, elements.usageInput]);
     if (!title || !collection || !format || !usage) {
         writeLog("Title, collection, format, and usage are required.");
         return;

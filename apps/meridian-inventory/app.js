@@ -126,6 +126,12 @@ async function refreshItems() {
     });
 }
 
+// Marks the fields that need attention and moves the keyboard to the first one.
+function showInvalid(inputs, isValid = (input) => input.value.trim() !== "") {
+    inputs.forEach((input) => input.setAttribute("aria-invalid", String(!isValid(input))));
+    inputs.find((input) => !isValid(input))?.focus();
+}
+
 async function saveItem() {
     const name = elements.nameInput.value.trim();
     const sku = elements.skuInput.value.trim();
@@ -135,11 +141,13 @@ async function saveItem() {
     const quantity = Number(elements.quantityInput.value);
     const reorderPoint = Number(elements.reorderInput.value);
 
+    showInvalid([elements.nameInput, elements.skuInput, elements.locationInput, elements.categoryInput, elements.supplierInput]);
     if (!name || !sku || !location || !category || !supplier) {
         writeLog("Name, SKU, location, category, and supplier are required.");
         return;
     }
 
+    showInvalid([elements.quantityInput, elements.reorderInput], (input) => Number.isInteger(Number(input.value)) && Number(input.value) >= 0);
     if (!Number.isInteger(quantity) || quantity < 0 || !Number.isInteger(reorderPoint) || reorderPoint < 0) {
         writeLog("Quantity and reorder point must be whole numbers.");
         return;

@@ -159,6 +159,31 @@ On macOS, `--icon icon.png` sets the app icon.
 
 On macOS 13 and older, `localStorage` lasts for one session. The SQLite database is kept on every version.
 
+## Have an AI assistant write it
+
+Give the assistant the rules first. In Claude Code, Codex or another tool that reads skills, copy [`skills/rustframe-html-app`](https://github.com/OthmaneBlial/rustframe/tree/main/skills/rustframe-html-app) into its skills folder. In any other chat, paste this and fill in the last line:
+
+```text
+Write a desktop app as one HTML file for RustFrame. First read https://othmaneblial.github.io/rustframe/llms.txt and follow it. If you cannot open links, tell me and I will paste it.
+Keep all CSS and JavaScript in the file: the app has no network. Save data with window.RustFrame.db. Ask for file access only if the app needs it.
+Give me the complete file, then tell me what it can access and why.
+The app:
+```
+
+Save the answer as `app.html`, check it with `rustframe run app.html --inspect`, and open it. Reading the sheet before you allow anything matters more when you did not write the code.
+
+## Example apps
+
+Each one is a single file in [`examples/html`](https://github.com/OthmaneBlial/rustframe/tree/main/examples/html).
+
+| File | What it does | Asks for |
+|---|---|---|
+| `sift.html` | Filters, sorts and counts large CSV files | Reading and saving files you pick |
+| `recall.html` | Flashcards that come back just before you forget them | Reading files you pick |
+| `daylog.html` | Tracks time by project and exports CSV | Saving files you pick |
+| `pocket.html` | Monthly spending with limits by category | Nothing |
+| `marginalia.html` | Reads a folder of Markdown and keeps notes in the margin | Reading files you pick |
+
 ## When to use a full project instead
 
 `rustframe new` creates a Vite project with TypeScript types, migrations, named shell commands, file associations and signed installers. It needs Rust and Node.js. Start with an HTML file, and move when you need one of those.

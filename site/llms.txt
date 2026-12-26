@@ -1,25 +1,110 @@
 # RustFrame
 
-> RustFrame is a Rust-powered desktop runtime and CLI for frontend teams building local-first workflow tools with TypeScript or JavaScript, embedded SQLite, consent-scoped file access, and native installers.
+> RustFrame opens an HTML file as a desktop app. The app gets its own window, a private SQLite database, the files a person picks, and no network. `rustframe run app.html` needs no Rust, Node.js or build step. `rustframe bundle app.html` makes a copy that runs without RustFrame.
 
-RustFrame is an early release candidate. It is deliberately narrower than Tauri or Electron and does not claim a broad native plugin ecosystem. Framework CLI artifacts are published through GitHub Releases; the crates.io candidate remains 0.1.0-rc.1. The rustframe-api npm package is pending its initial 2FA-authorized publication.
+Free, MIT licensed, no telemetry. macOS, Windows and Linux.
 
 ## Primary pages
 
-- [Product overview](https://othmaneblial.github.io/rustframe/): Positioning, workflow, security model, flagship proof, comparison, and installation.
-- [Documentation](https://othmaneblial.github.io/rustframe/docs.html): Mirrored task guides from the versioned repository source.
-- [Showcase](https://othmaneblial.github.io/rustframe/showcase.html): Flagship application, starter, and reference catalog.
-- [Research Desk benchmarks](https://othmaneblial.github.io/rustframe/benchmarks.html): Versioned package, native-init, memory, indexing, and warm-build receipts with raw samples and limitations.
-- [Source repository](https://github.com/OthmaneBlial/rustframe): Runtime, CLI, frontend bridge, examples, tests, and release workflows.
-- [Threat model](https://othmaneblial.github.io/rustframe/docs.html?doc=threat-model): Explicit guarantees, boundaries, and application-author responsibilities.
-- [Choosing RustFrame](https://othmaneblial.github.io/rustframe/docs.html?doc=choosing-rustframe): Honest framework comparison and non-goals.
-- [Research Desk architecture](https://othmaneblial.github.io/rustframe/docs.html?doc=research-desk-architecture): Flagship behaviors traced to public APIs, permissions, source, and automated tests.
+- [Home](https://othmaneblial.github.io/rustframe/): Try an app in the browser, install, compare.
+- [Run and bundle HTML files](https://othmaneblial.github.io/rustframe/docs/html-apps.md): The full guide.
+- [Documentation](https://othmaneblial.github.io/rustframe/docs.html): Every guide.
+- [API reference](https://othmaneblial.github.io/rustframe/docs/api-reference.md): Every method.
+- [Threat model](https://othmaneblial.github.io/rustframe/docs/threat-model.md): What is and is not protected.
+- [Example apps](https://github.com/OthmaneBlial/rustframe/tree/main/examples/html): Five complete single-file apps.
+- [Source](https://github.com/OthmaneBlial/rustframe)
 
-## Stable facts
+RustFrame also has full projects (`rustframe new`) with TypeScript, migrations and installers. Those need Rust and Node.js. The rest of this file covers single HTML files.
 
-- License: MIT
-- Supported release hosts: macOS, Windows, and Linux
-- Default data model: local SQLite with no telemetry by default
-- Filesystem model: user-approved opaque grants checked by native IPC
-- Manifest schema v1: https://othmaneblial.github.io/rustframe/schemas/v1/rustframe.schema.json
-- Current candidate documented by this site: 0.1.0-rc.4
+
+## Write a RustFrame HTML app
+
+Produce one `.html` file with its CSS and JavaScript inline. The person opens it with `rustframe run app.html` and shares it with `rustframe bundle app.html`. No build step, no Rust, no npm.
+
+### Rules
+
+1. **Keep everything in the file.** The network is closed, so a CDN script, web font, remote image or `fetch` fails. Write the code yourself or paste a small library into the file. Use system fonts, inline SVG and `data:` images.
+2. **Put one manifest in `<head>`.** Leave out what the app does not use. An unknown field stops the launch.
+3. **Ask for the least.** No `permissions` unless the app opens or saves the person's files, uses the clipboard from code, or opens more windows. No `network` unless the person asked for an online service.
+4. **Save in `RustFrame.db`,** and await every call. Use `localStorage` only for small preferences.
+5. **Put user text in the page with `textContent`,** never `innerHTML`.
+6. **Do not use `alert`, `confirm`, `prompt` or links to websites.** Use `<dialog>`, and show an address as text.
+7. **Handle the empty state, a cancelled picker (`null`) and a rejected call.** Show a message the person can act on.
+8. **Make it usable:** labels on every control, visible focus, keyboard access, contrast of at least 4.5:1, and a layout that survives a narrow window.
+
+### Manifest
+
+```html
+<script type="application/rustframe+json">
+{
+  "id": "reading-list",
+  "title": "Reading List",
+  "width": 960,
+  "height": 720,
+  "permissions": ["files:read"],
+  "database": { "tables": [{
+    "name": "books",
+    "columns": [
+      { "name": "title", "type": "text", "required": true },
+      { "name": "pages", "type": "integer", "default": 0 },
+      { "name": "finished", "type": "boolean", "default": false }
+    ]
+  }] }
+}
+</script>
+```
+
+- `id`: lowercase letters, digits and hyphens. Never change it later: a bundle finds its data by this id.
+- `permissions`: `files:read`, `files:write`, `clipboard:read`, `clipboard:write`, `windows`.
+- `network`: exact `https://` origins. Each stays off until the person switches it on.
+- Column types: `text`, `integer`, `real`, `boolean`, `json`. Options: `required`, `unique`, `default`.
+- Do not declare `id`, `createdAt` or `updatedAt`. Every record already has them.
+- Later versions may add tables and optional columns. They must not rename or remove any.
+
+### API
+
+`window.RustFrame` exists before your scripts run.
+
+```js
+const { db, dialog, fs } = window.RustFrame;
+
+const book = await db.insert("books", { title: "Dune", pages: 412 }); // returns the record
+await db.update("books", book.id, { finished: true });
+await db.delete("books", book.id);
+await db.get("books", 1);                                             // record or null
+await db.list("books", {
+  filters: [{ field: "pages", op: "gte", value: 100 }], // eq ne lt lte gt gte like in
+  orderBy: [{ field: "createdAt", direction: "desc" }],
+  limit: 50, offset: 0,
+});
+await db.count("books");
+await db.search("books", "dune");
+await db.batch([{ operation: "insert", table: "books", record: { title: "Emma" } }]); // all or nothing
+await db.backup();   // asks where to save a copy
+await db.restore();  // asks for a copy, then replaces the data
+
+// files:read
+const file = await dialog.openFile({ filters: [{ name: "Table", extensions: ["csv"] }] }); // or null
+const text = file && await fs.readText(file.uri);
+const folder = await fs.requestGrant({ kind: "directory", access: "read", persist: true }); // or null
+const pages = folder && await fs.walk(folder.uri, { recursive: true, extensions: ["md"], limit: 500 });
+await fs.listGrants(); // folders kept from earlier launches
+
+// files:write
+await dialog.saveText({ defaultName: "books.csv", contents: text });
+```
+
+A file arrives as a `grant://` address in `uri`, plus its `name`. There are no real paths.
+
+### Check your work
+
+```bash
+rustframe run app.html --inspect   # prints what the app asks for, without opening it
+rustframe run app.html --watch     # opens it and reloads on every save
+```
+
+Fix anything `--inspect` reports. If it lists a site you did not intend, the file still points at the network.
+
+Finish by telling the person the command to open the app, what it can access and why, and that `rustframe bundle app.html` makes a copy for people who do not have RustFrame.
+
+Complete examples: https://github.com/OthmaneBlial/rustframe/tree/main/examples/html
