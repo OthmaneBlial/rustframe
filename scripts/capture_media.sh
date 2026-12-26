@@ -50,7 +50,7 @@ for name in sift recall marginalia daylog pocket; do
   snap "$name"
 done
 
-"$cli" run "$examples/marginalia.html" --data-dir "$work/sheet-data" > "$out/sheet.log" 2>&1 &
+"$cli" run "$examples/sift.html" --data-dir "$work/sheet-data" > "$out/sheet.log" 2>&1 &
 snap sheet
 
 # The recording: a real terminal, the real sheet, the real app.

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<!-- The 1280x640 social card. Render with scripts/render_social_preview.mjs. -->
+<meta charset="utf-8">
+<title>RustFrame social preview</title>
+<link rel="stylesheet" href="../site/home.css">
+<style>
+  body { width: 1280px; height: 640px; overflow: hidden; background: var(--primer); color: #fff; position: relative; }
+  .brand { position: absolute; left: 64px; top: 56px; font-size: 27px; }
+  h1 { position: absolute; left: 64px; top: 168px; width: 560px; font-size: 76px; line-height: .98; }
+  .command { position: absolute; left: 64px; bottom: 64px; margin: 0; }
+  .command code { font-size: 25px; padding: 20px 28px; }
+  .girder { position: absolute; left: 676px; top: 70px; width: 700px; height: 660px; border-width: 30px; border-bottom: 0; padding: 32px 0 0 32px; margin: 0; }
+  .girder::before { left: -30px; top: -30px; width: 104px; }
+  .girder::after { display: none; }
+  .girder img { position: absolute; max-width: none; }
+  .app { left: 32px; top: 32px; width: 900px; }
+</style>
+<div class="brand"><svg viewBox="0 0 32 32" width="40" height="40"><path fill="currentColor" fill-rule="evenodd" d="M2 2h28v28H2zm6 6v16h16V8z"/><g fill="#8e3420"><circle cx="5" cy="5" r="1.4"/><circle cx="27" cy="5" r="1.4"/><circle cx="5" cy="27" r="1.4"/><circle cx="27" cy="27" r="1.4"/></g></svg>RustFrame</div>
+<h1>Any HTML file, a real desktop app</h1>
+<div class="command"><code>rustframe run app.html</code></div>
+<div class="girder"><img class="app" src="../site/assets/screenshots/native/sift.webp" alt=""></div>
+</html>

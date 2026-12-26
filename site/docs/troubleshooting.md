@@ -21,6 +21,10 @@ Install `pkg-config`, GTK 3 development files, and a WebKitGTK 4.1 development p
 
 `RF-DOCTOR-LINUX-004` names the display session. RustFrame windows open through X11, so a Wayland desktop needs XWayland, and a machine without a display needs `xvfb-run`. See [Platform support](./platform-support.md#linux-display-sessions).
 
+### Linux windows take half a minute to open
+
+GTK asks the desktop portal for settings before it draws. When the portal cannot start, which happens on bare window managers and in SSH or CI sessions, it waits about 25 seconds. Check it with `systemctl --user status xdg-desktop-portal`. In a session without a desktop, start the command with `dbus-run-session -- rustframe run app.html`.
+
 ### macOS Xcode tools
 
 Run `xcode-select --install`, then verify `xcode-select -p`. Signing credentials are a separate protected release concern and are not required for normal local development.

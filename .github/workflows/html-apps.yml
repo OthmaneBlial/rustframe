@@ -56,7 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$RUNNER_OS" == "Linux" ]]; then
-            xvfb-run -a node scripts/verify_html_apps.mjs --cli target/dist/rustframe --output html-apps.json
+            # The runner's own session cannot start the desktop portal, and GTK waits 25 s for it.
+            dbus-run-session -- xvfb-run -a node scripts/verify_html_apps.mjs --cli target/dist/rustframe --output html-apps.json
           elif [[ "$RUNNER_OS" == "Windows" ]]; then
             node scripts/verify_html_apps.mjs --cli target/dist/rustframe.exe --output html-apps.json
           else
