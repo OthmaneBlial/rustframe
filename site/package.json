@@ -8,9 +8,9 @@
     "audit": "node tests/lighthouse.mjs"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.13.0",
-    "@playwright/test": "1.62.1",
-    "chrome-launcher": "1.2.1",
-    "lighthouse": "13.4.1"
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.9.1"
   }
 }

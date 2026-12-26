@@ -192,8 +192,8 @@ export function validateTemplateManifest(manifest, options = {}) {
     for (const field of ["minimumVersion", "testedVersion"]) {
       if (!versionPattern.test(manifest.rustframe[field] || "")) errors.push(`${label}.rustframe.${field} is invalid`);
     }
-    if (manifest.rustframe.testedVersion !== runtimeVersion) {
-      errors.push(`${label} was not tested against current RustFrame ${runtimeVersion}`);
+    if (manifest.verification?.state === "verified" && manifest.rustframe.testedVersion !== runtimeVersion) {
+      errors.push(`${label} was not tested against current RustFrame ${runtimeVersion}; retest it or move it to 'reference'`);
     }
   }
 
@@ -240,7 +240,17 @@ export function validateTemplateManifest(manifest, options = {}) {
   return errors;
 }
 
-function showcaseEntry(manifest) {
+// Only a verified entry counts. Stale entries stay in the catalog as 'reference' or 'archived'.
+export function validateRequiredWorkflows(entries) {
+  return [...requiredWorkflows].flatMap((workflow) => {
+    const candidates = entries.filter(({ manifest }) => manifest.workflow === workflow);
+    if (candidates.some(({ manifest }) => manifest.verification?.state === "verified")) return [];
+    if (!candidates.length) return [`catalog has no verified ${workflow} workflow`];
+    return candidates.map(({ path: source, manifest }) => `${source} is '${manifest.verification?.state}', so it cannot satisfy the required verified ${workflow} workflow`);
+  });
+}
+
+export function showcaseEntry(manifest) {
   const entry = {
     id: manifest.id,
     title: manifest.title,
@@ -299,10 +309,7 @@ export function validateRegistry(options = {}) {
     manifests.push(manifest);
   }
 
-  const verifiedWorkflows = new Set(manifests.filter((item) => item.verification?.state === "verified").map((item) => item.workflow));
-  for (const workflow of requiredWorkflows) {
-    if (!verifiedWorkflows.has(workflow)) errors.push(`catalog has no verified ${workflow} workflow`);
-  }
+  errors.push(...validateRequiredWorkflows(manifests.map((manifest) => ({ path: `${manifest.source?.path}/.rustframe/template.json`, manifest }))));
 
   return { errors, manifests, showcase: { schemaVersion: 1, templates: manifests.map(showcaseEntry) } };
 }

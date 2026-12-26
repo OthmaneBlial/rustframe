@@ -17,6 +17,10 @@ Install Rust 1.92 or newer with rustup and reopen the terminal. `rustframe docto
 
 Install `pkg-config`, GTK 3 development files, and a WebKitGTK 4.1 development package. Debian and Ubuntu use `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`; use the exact package names from your distribution rather than copying this command to an unrelated system.
 
+### Linux display
+
+`RF-DOCTOR-LINUX-004` names the display session. RustFrame windows open through X11, so a Wayland desktop needs XWayland, and a machine without a display needs `xvfb-run`. See [Platform support](./platform-support.md#linux-display-sessions).
+
 ### macOS Xcode tools
 
 Run `xcode-select --install`, then verify `xcode-select -p`. Signing credentials are a separate protected release concern and are not required for normal local development.

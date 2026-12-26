@@ -60,10 +60,10 @@ td i { display: inline-block; width: 11px; height: 11px; margin-right: 9px; back
 const { db } = RustFrame, $ = id => document.getElementById(id), DAY = 86400000;
 const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 const COLORS = ["#5cc8a1", "#e8715b", "#7aa7ff", "#e6d05c", "#c79bf0", "#ff9ec2", "#79d3e6", "#b9c777"];
-let entries = [], live = null, day = midnight(Date.now());
+let entries = [], projects = [], live = null, day = midnight(Date.now());
 
 function midnight(time, offset = 0) { const date = new Date(time); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() + offset); return +date; }
-const color = name => COLORS[[...name].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)) >>> 0, 7) % COLORS.length];
+const color = name => COLORS[Math.max(0, projects.indexOf(name)) % COLORS.length];
 const span = ms => { const minutes = Math.floor(ms / 60000); return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`; };
 const at = time => new Date(time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 /** Time an entry spent inside a window. Entries may cross midnight. */
@@ -72,7 +72,7 @@ const inside = (entry, from, to) => Math.max(0, Math.min(entry.stop ?? Date.now(
 async function refresh() {
   entries = await db.list("entries", { orderBy: [{ field: "start", direction: "asc" }] });
   live = entries.findLast(entry => entry.stop == null) ?? null;
-  $("projects").replaceChildren(...[...new Set(entries.map(entry => entry.project))].map(name => new Option(name)));
+  projects = [...new Set(entries.map(entry => entry.project))]; $("projects").replaceChildren(...projects.map(name => new Option(name)));
   $("now").classList.toggle("idle", !live); $("go").textContent = live ? "Stop" : "Start";
   for (const id of ["project", "note"]) { if (live) $(id).value = live[id]; $(id).disabled = !!live; }
   draw();

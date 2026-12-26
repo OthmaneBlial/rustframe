@@ -82,7 +82,15 @@ The catalog cannot supply the command that CI executes. This prevents a new cata
 5. An accepted in-repository template adds its app, `.rustframe/template.json`, WebP screenshot, and one catalog manifest path.
 6. Run `./scripts/verify_templates.sh` and the relevant browser tests.
 
-Community authors retain visible credit in the manifest, showcase, and release notes. Entries move to `reference` or `archived` when their source, license, screenshot, platform proof, or tested RustFrame version becomes stale.
+Community authors retain visible credit in the manifest, showcase, and release notes.
+
+### When an entry changes state
+
+- `verified` to `reference`: the source is still useful, but its platform proof, screenshot or tested RustFrame version is out of date. It no longer has to match the current version, and it no longer counts toward the five required workflows.
+- `reference` to `archived`: the source, license or maintenance is gone, or the approach is obsolete. The entry stays in the catalog so its history can be followed.
+- Back to `verified`: run the verification profile again on the current version and update `testedVersion` and `lastVerifiedAt`.
+
+`node scripts/validate_template_registry.mjs` fails, naming the manifest, when a required workflow has no verified entry left.
 
 ## External showcase gate
 

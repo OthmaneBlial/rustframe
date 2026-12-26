@@ -797,9 +797,57 @@ fn build_doctor_report(checks: &[CheckLine]) -> serde_json::Value {
         },
         "host": {
             "os": env::consts::OS,
-            "architecture": env::consts::ARCH
+            "architecture": env::consts::ARCH,
+            "displaySession": host_display_session().map(|(session, support, _)| json!({
+                "session": session,
+                "support": support
+            }))
         },
         "checks": checks.iter().map(doctor_check_json).collect::<Vec<_>>()
+    })
+}
+
+/// Names the Linux display session and how well RustFrame windows work in it.
+/// Windows always open through X11, so a Wayland desktop needs XWayland.
+fn display_session(
+    display: Option<&str>,
+    wayland_display: Option<&str>,
+    session_type: Option<&str>,
+) -> (&'static str, &'static str, &'static str) {
+    let set = |value: Option<&str>| value.is_some_and(|value| !value.trim().is_empty());
+    match (set(display), set(wayland_display), session_type) {
+        (true, true, _) | (true, false, Some("wayland")) => (
+            "xwayland",
+            "experimental",
+            "Wayland desktop; windows open through XWayland",
+        ),
+        (true, false, _) => ("x11", "supported", "X11 desktop"),
+        (false, true, _) | (false, false, Some("wayland")) => (
+            "wayland",
+            "unsupported",
+            "Wayland without XWayland; install or enable XWayland so DISPLAY is set",
+        ),
+        (false, false, None | Some("" | "tty" | "unspecified")) => (
+            "headless",
+            "unsupported",
+            "no display; builds work, but windows need a desktop session or `xvfb-run`",
+        ),
+        (false, false, Some(_)) => (
+            "unknown",
+            "unsupported",
+            "a desktop session without DISPLAY; run RustFrame from a terminal inside that desktop",
+        ),
+    }
+}
+
+fn host_display_session() -> Option<(&'static str, &'static str, &'static str)> {
+    let read = |name| env::var(name).ok();
+    cfg!(target_os = "linux").then(|| {
+        display_session(
+            read("DISPLAY").as_deref(),
+            read("WAYLAND_DISPLAY").as_deref(),
+            read("XDG_SESSION_TYPE").as_deref(),
+        )
     })
 }
 
@@ -830,6 +878,11 @@ fn doctor_check_json(check: &CheckLine) -> serde_json::Value {
             "RF-DOCTOR-LINUX-003",
             Some("sudo apt-get install libwebkit2gtk-4.1-dev"),
             "linux-webkitgtk",
+        ),
+        "Display session" => (
+            "RF-DOCTOR-LINUX-004",
+            Some("Run from an X11 desktop, or a Wayland desktop with XWayland."),
+            "linux-display",
         ),
         "Xcode command line tools" => (
             "RF-DOCTOR-MACOS-001",
@@ -1783,6 +1836,14 @@ fn collect_host_checks() -> Vec<CheckLine> {
         probe_rust_host_triple(),
     ];
     checks.extend(platform_host_checks());
+    if let Some((session, support, detail)) = host_display_session() {
+        let detail = format!("{session} ({support}): {detail}");
+        checks.push(if support == "unsupported" {
+            warning_check("Display session", detail)
+        } else {
+            ok_check("Display session", detail)
+        });
+    }
     checks
 }
 
@@ -5468,6 +5529,38 @@ mod tests {
             "[workspace]\nmembers = []\n# crates/rustframe\n",
         )
         .unwrap();
+    }
+
+    #[test]
+    fn doctor_names_each_linux_display_session() {
+        for (display, wayland, session_type, expected) in [
+            (Some(":0"), None, Some("x11"), ("x11", "supported")),
+            (Some(":0"), None, None, ("x11", "supported")),
+            (
+                Some(":0"),
+                Some("wayland-0"),
+                Some("wayland"),
+                ("xwayland", "experimental"),
+            ),
+            (
+                Some(":0"),
+                None,
+                Some("wayland"),
+                ("xwayland", "experimental"),
+            ),
+            (
+                None,
+                Some("wayland-0"),
+                Some("wayland"),
+                ("wayland", "unsupported"),
+            ),
+            (Some(""), Some(""), None, ("headless", "unsupported")),
+            (None, None, Some("tty"), ("headless", "unsupported")),
+            (None, None, Some("x11"), ("unknown", "unsupported")),
+        ] {
+            let (session, support, _) = super::display_session(display, wayland, session_type);
+            assert_eq!((session, support), expected);
+        }
     }
 
     #[test]

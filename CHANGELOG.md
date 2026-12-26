@@ -12,6 +12,8 @@ All notable RustFrame changes are documented here. RustFrame follows [Semantic V
 - Runtime builder methods for hosts of external HTML: `asset_source`, `document_mode`, `consent_sheet`, `web_storage_dir` and `live_reload`.
 - macOS apps have a standard menu, so copy, paste, undo and quit shortcuts work.
 - CI opens real windows on macOS, Windows and Linux to test persistence, denied access and bundles.
+- `rustframe doctor` names the Linux display session, and the JSON report adds `host.displaySession`.
+- Five example apps in `examples/html`, each a single HTML file.
 
 ### Changed
 
@@ -21,7 +23,7 @@ All notable RustFrame changes are documented here. RustFrame follows [Semantic V
 
 ### Security
 
-- Windows can no longer navigate away from the app's own origin, and native calls from any other origin are ignored.
+- Windows can no longer navigate away from the app's own origin, and native calls from any other origin are ignored. In HTML apps, hosts that were not allowed no longer resolve.
 - Resolved all open npm and Cargo advisories that have a fix.
 
 ### Fixed

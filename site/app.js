@@ -710,7 +710,7 @@ function renderShowcaseCard(item) {
     const authorUrl = escapeHtml(item.author?.url || "#");
     const license = escapeHtml(item.license || "Unspecified");
     const visual = item.screenshot
-        ? `<div class="showcase-visual"><img src="${escapeHtml(item.screenshot)}" width="${Number(item.width) || 1460}" height="${Number(item.height) || 940}" loading="lazy" alt="${alt}"><span class="showcase-proof" data-state="${verificationState}">${verificationState} · ${verifiedAt}</span></div>`
+        ? `<div class="showcase-visual"><img src="${escapeHtml(item.screenshot)}" width="${Number(item.width) || 1460}" height="${Number(item.height) || 940}" loading="lazy" alt="${alt}"><span class="showcase-proof" data-state="${verificationState}">${verificationState} · ${verificationState === "verified" ? "" : "last checked "}${verifiedAt}</span></div>`
         : `<div class="showcase-visual showcase-placeholder"><span>${category}</span></div>`;
     const bestForHtml = bestFor.length
         ? `<p class="showcase-meta"><strong>Best for</strong> ${escapeHtml(bestFor.join(", "))}</p>`
