@@ -6,7 +6,7 @@ on:
       tag:
         description: GitHub release tag whose public artifacts should be tested
         required: true
-        default: v0.2.1
+        default: v0.2.2
         type: string
   release:
     types: [published]

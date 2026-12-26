@@ -42,7 +42,7 @@ RustFrame's native development and verification hosts are Linux, Windows, and ma
 | `rustframe` is not found | The installer directory is not on `PATH` | Reopen the terminal, then run the installer’s printed PATH command. |
 | Rust is missing | The stock native runner is compiled on the host | Install Rust 1.92 or newer, then rerun `rustframe doctor`. |
 | Linux WebView check fails | GTK or WebKit development packages are absent | Run the exact distribution command printed by `doctor`; package names differ by distribution. |
-| `npm install` reports `rustframe-api` not found | The project was created by a version before 0.2.1 | Create it again, or copy `vendor/rustframe-api` from a new project and set the dependency to `file:./vendor/rustframe-api`. |
+| `npm install` reports `rustframe-api` not found | The project was created by a version before 0.2.2 | Create it again, or copy `vendor/rustframe-api` from a new project and set the dependency to `file:./vendor/rustframe-api`. |
 | `rustframe-player` is missing | Only one of the two installed programs was copied | Reinstall. `rustframe` and `rustframe-player` must be in the same folder. |
 | An HTML app looks unstyled or empty | It loads code from a site that is still off | Run `rustframe run app.html --inspect` to see which sites it uses, then allow them on the sheet. |
 

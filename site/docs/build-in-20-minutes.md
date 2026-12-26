@@ -8,11 +8,11 @@ Install the prebuilt CLI on macOS or Linux:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -LsSf \
-  https://github.com/OthmaneBlial/rustframe/releases/download/v0.2.1/rustframe-cli-installer.sh | sh
+  https://github.com/OthmaneBlial/rustframe/releases/download/v0.2.2/rustframe-cli-installer.sh | sh
 rustframe doctor
 ```
 
-Windows users can run the release's `rustframe-cli-installer.ps1`. `cargo install --git https://github.com/OthmaneBlial/rustframe --tag v0.2.1 rustframe-cli --locked` remains the build-from-source alternative.
+Windows users can run the release's `rustframe-cli-installer.ps1`. `cargo install --git https://github.com/OthmaneBlial/rustframe --tag v0.2.2 rustframe-cli --locked` remains the build-from-source alternative.
 
 Install any native WebView dependencies reported by `doctor` before continuing.
 

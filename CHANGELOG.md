@@ -4,6 +4,12 @@ All notable RustFrame changes are documented here. RustFrame follows [Semantic V
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-26
+
+### Fixed
+
+- `rustframe new --install` works on Windows, where npm, pnpm and yarn are `.cmd` files.
+
 ## [0.2.1] - 2026-12-26
 
 0.2.0 was tagged but never published: GitHub had retired the macOS image its Apple Silicon build used.
@@ -120,7 +126,8 @@ RustFrame now runs any HTML file as a desktop app, with nothing to compile. Vite
 
 - Repository-relative generated runner dependencies and the `apps/` parent-directory requirement.
 
-[Unreleased]: https://github.com/OthmaneBlial/rustframe/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/OthmaneBlial/rustframe/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/OthmaneBlial/rustframe/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.4...v0.2.1
 [0.1.0-rc.4]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.3...v0.1.0-rc.4
 [0.1.0-rc.3]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.2...v0.1.0-rc.3

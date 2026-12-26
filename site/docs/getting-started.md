@@ -12,20 +12,20 @@ macOS or Linux:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -LsSf \
-  https://github.com/OthmaneBlial/rustframe/releases/download/v0.2.1/rustframe-cli-installer.sh | sh
+  https://github.com/OthmaneBlial/rustframe/releases/download/v0.2.2/rustframe-cli-installer.sh | sh
 ```
 
 Windows PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/OthmaneBlial/rustframe/releases/download/v0.2.1/rustframe-cli-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/OthmaneBlial/rustframe/releases/download/v0.2.2/rustframe-cli-installer.ps1 | iex"
 ```
 
 Build-from-source alternative:
 
 ```bash
 cargo install --git https://github.com/OthmaneBlial/rustframe \
-  --tag v0.2.1 rustframe-cli --locked
+  --tag v0.2.2 rustframe-cli --locked
 ```
 
 Then run `rustframe doctor` for host-specific checks. Use `rustframe doctor --json` for stable host-check codes and remediation links. New projects carry their own copy of the frontend API in `vendor/rustframe-api`, so nothing from RustFrame has to be on npm.

@@ -4,7 +4,7 @@
 |---|---|
 | [posts.md](posts.md) | Drafts for Hacker News, Reddit, X, Bluesky and Mastodon |
 | [plan.md](plan.md) | Seven days, one job a day, and what to measure |
-| [release-v0.2.1.md](release-v0.2.1.md) | The release notes |
+| [release-v0.2.2.md](release-v0.2.2.md) | The release notes |
 | [film.mp4](../../site/assets/film.mp4) | The film: 60 seconds, 1920x1080, narrated. The full-quality file is attached to the release |
 | [film.srt](media/film.srt) | Its captions, for sites that take a separate file |
 | [media/demo.gif](media/demo.gif) | A real recording of the program, for the README |
