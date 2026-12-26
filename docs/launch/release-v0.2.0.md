@@ -40,7 +40,7 @@ Your projects keep working. New ones carry the frontend API with them, so creati
 
 ### Security
 
-On Windows, a page could send a request by navigating away before the navigation was cancelled. That is closed: hosts you did not allow no longer resolve. If you ship a Windows app made with an earlier release candidate, rebuild it.
+App windows can no longer navigate away from the app's own pages, and native calls from anywhere else are refused. If you ship an app made with an earlier release candidate, rebuild it. In HTML apps on Windows, hosts you did not allow no longer resolve at all, because WebView2 can send a request before a navigation is cancelled.
 
 ### Know before you install
 
