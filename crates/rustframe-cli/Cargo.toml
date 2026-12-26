@@ -8,6 +8,7 @@ license = "MIT"
 repository = "https://github.com/OthmaneBlial/rustframe"
 keywords = ["desktop", "scaffolding", "packaging", "local-first"]
 categories = ["command-line-utilities", "development-tools"]
+default-run = "rustframe"
 
 [package.metadata.dist.dependencies.apt]
 "libgtk-3-dev" = { stage = ["build"], targets = ["x86_64-unknown-linux-gnu"] }
