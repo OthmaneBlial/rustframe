@@ -6,6 +6,8 @@ rustframe run app.html
 
 ![Typing rustframe run app.html, reading the permission sheet, then using the app in its own macOS window](https://raw.githubusercontent.com/OthmaneBlial/rustframe/main/docs/launch/media/demo.gif)
 
+[Watch the one-minute film](https://othmaneblial.github.io/rustframe/#film).
+
 You no longer need Rust, Node.js or a project to use RustFrame. Give it one HTML file, or a folder, and it opens in a native window with a SQLite database of its own. The network and your files stay closed until you say yes.
 
 ### New
