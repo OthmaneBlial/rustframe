@@ -49,7 +49,6 @@ const WINDOW_STATE_FILE_NAME: &str = "window-state.json";
 /// The file in the data directory that remembers folders a person shared.
 pub const FILESYSTEM_GRANTS_FILE_NAME: &str = "filesystem-grants.json";
 const SINGLE_INSTANCE_ENDPOINT_FILE_NAME: &str = "single-instance.json";
-#[cfg(target_os = "macos")]
 const SINGLE_INSTANCE_LOCK_FILE_NAME: &str = "single-instance.lock";
 const MAX_OPEN_FILE_COUNT: usize = 64;
 const MAX_SINGLE_INSTANCE_MESSAGE_BYTES: u64 = 64 * 1024;
