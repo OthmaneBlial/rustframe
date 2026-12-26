@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>RustFrame launch film</title>
+<style>
+  @font-face { font-family: "Archivo Black"; src: url("fonts/archivo-black-latin.woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; src: url("fonts/ibm-plex-sans-latin.woff2"); font-weight: 100 700; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-400-latin.woff2"); }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: #dbe1e3; color: #1a2225; font-family: "Archivo Black"; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  .say { position: absolute; font-size: 112px; line-height: 1.0; letter-spacing: -.03em; }
+  .say b { display: block; overflow: hidden; padding: .06em .06em .14em 0; margin-bottom: -.13em; font-weight: 400; }
+  .say i { display: inline-block; font-style: normal; white-space: pre; }
+  .command { position: absolute; left: 50%; bottom: 74px; width: 1180px; margin-left: -590px; background: #1a2225; color: #fff; font: 58px/1 "IBM Plex Mono"; padding: 40px 50px 44px; white-space: pre; box-shadow: 0 26px 60px #1a222555; }
+  .command::before { content: "$ "; color: #f6c632; }
+  .tag { position: absolute; left: 50%; bottom: 84px; transform-origin: 50% 100%; background: #f6c632; font-size: 74px; line-height: 1; letter-spacing: -.02em; padding: 26px 44px 32px; white-space: nowrap; translate: -50% 0; }
+</style>
+<canvas id="stage"></canvas>
+
+<div class="say" style="left:96px;top:360px;font-size:104px" data-in="1.75" data-out="4.95"><b><i data-at="1.8">You asked an AI.</i></b><b><i data-at="3.25">It gave you</i></b><b><i data-at="3.75" style="color:#9c3a24">one file.</i></b></div>
+<div class="tag drop" data-in="6.95" data-out="8.1">It worked.</div>
+<div class="tag drop" style="background:#1a2225;color:#fff" data-in="9.95" data-out="11.1">It forgot everything.</div>
+<div class="command drop" data-in="12.95" data-out="16.6"><span data-type="rustframe run pocket.html" data-start="13.05" data-gap="0.062"></span></div>
+<div class="tag drop" data-in="24.4" data-out="25.4">The network is off.</div>
+<div class="tag drop" data-in="26.0" data-out="27.95">Files stay closed until you pick one.</div>
+<div class="tag drop" data-in="29.4" data-out="31.0">It remembers.</div>
+<div class="say" style="left:96px;top:84px;font-size:74px" data-in="36.6" data-out="40.5"><b><i data-at="36.65">One file each.</i></b><b><i data-at="38.6" style="color:#9c3a24">Your own disk.</i></b></div>
+<div class="command drop" data-in="41.15" data-out="43.4"><span data-type="rustframe bundle pocket.html" data-start="41.2" data-gap="0.036"></span></div>
+<div class="say" style="left:96px;top:380px;font-size:104px" data-in="47.4" data-out="49.85"><b><i data-at="47.45">They just</i></b><b><i data-at="48.35" style="color:#9c3a24">need the app.</i></b></div>
+<div class="say" style="left:94px;top:300px;font-size:152px" data-in="50.5" data-out="99"><b><i data-at="50.52">Rust</i><i data-at="50.62">Frame</i></b></div>
+<div class="say" style="left:100px;top:480px;font-size:70px;line-height:1.1;letter-spacing:-.02em" data-in="51.1" data-out="99"><b><i data-at="51.2">Any HTML file,</i></b><b><i data-at="53.3" style="color:#9c3a24">a real desktop app.</i></b></div>
+<div class="command drop" style="left:100px;margin:0;width:auto;bottom:112px;font-size:36px;padding:28px 36px 32px" data-in="55.4" data-out="99">github.com/OthmaneBlial/rustframe</div>
+<style>.command[style]::before { content: none; }</style>
+<script type="module" src="film.js"></script>
+</html>

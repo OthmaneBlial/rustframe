@@ -98,6 +98,8 @@ section { padding: clamp(64px, 9vw, 124px) var(--side); }
 .try > .fine { margin-top: 18px; }
 
 .uses { background: var(--plate); }
+.film h2 { margin-bottom: 36px; }
+.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--steel); }
 .uses h2 { max-width: 15em; margin-bottom: 46px; }
 .uses p { max-width: 42ch; margin: 6px 0 10px; }
 .uses article > a, .uses .wide a { font: 15px var(--mono); }

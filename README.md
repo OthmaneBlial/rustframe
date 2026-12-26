@@ -10,7 +10,7 @@ rustframe run app.html
 
 ![Typing rustframe run app.html, reading the permission sheet, then using the app in its own macOS window](docs/launch/media/demo.gif)
 
-[Website and live playground](https://othmaneblial.github.io/rustframe/) · [Guide](docs/html-apps.md) · [Examples](examples/html) · [Threat model](docs/threat-model.md)
+[Watch the one-minute film](https://othmaneblial.github.io/rustframe/#film) · [Website and live playground](https://othmaneblial.github.io/rustframe/) · [Guide](docs/html-apps.md) · [Examples](examples/html) · [Threat model](docs/threat-model.md)
 
 [![CI](https://github.com/OthmaneBlial/rustframe/actions/workflows/ci.yml/badge.svg)](https://github.com/OthmaneBlial/rustframe/actions/workflows/ci.yml) [![HTML apps](https://github.com/OthmaneBlial/rustframe/actions/workflows/html-apps.yml/badge.svg)](https://github.com/OthmaneBlial/rustframe/actions/workflows/html-apps.yml) [![Security](https://github.com/OthmaneBlial/rustframe/actions/workflows/security.yml/badge.svg)](https://github.com/OthmaneBlial/rustframe/actions/workflows/security.yml) [![License](https://img.shields.io/badge/license-MIT-6e7681)](LICENSE)
 

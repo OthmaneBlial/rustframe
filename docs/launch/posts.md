@@ -47,7 +47,7 @@ Read each community's rules on the day. Post to one, answer for a day, then deci
 
 ## X, Bluesky, Mastodon
 
-**1** (attach `media/demo.mp4`)
+**1** (attach `../../site/assets/film.mp4`)
 
 > You asked an AI for a small tool and got one HTML file. Now what?
 >
