@@ -4,7 +4,9 @@ All notable RustFrame changes are documented here. RustFrame follows [Semantic V
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-26
+## [0.2.1] - 2026-12-26
+
+0.2.0 was tagged but never published: GitHub had retired the macOS image its Apple Silicon build used.
 
 RustFrame now runs any HTML file as a desktop app, with nothing to compile. Vite projects made with `rustframe new` keep working as before.
 
@@ -118,8 +120,8 @@ RustFrame now runs any HTML file as a desktop app, with nothing to compile. Vite
 
 - Repository-relative generated runner dependencies and the `apps/` parent-directory requirement.
 
-[Unreleased]: https://github.com/OthmaneBlial/rustframe/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.4...v0.2.0
+[Unreleased]: https://github.com/OthmaneBlial/rustframe/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.4...v0.2.1
 [0.1.0-rc.4]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.3...v0.1.0-rc.4
 [0.1.0-rc.3]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.2...v0.1.0-rc.3
 [0.1.0-rc.2]: https://github.com/OthmaneBlial/rustframe/compare/v0.1.0-rc.1...v0.1.0-rc.2

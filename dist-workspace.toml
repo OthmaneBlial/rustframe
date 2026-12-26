@@ -22,3 +22,7 @@ allow-dirty = ["ci"]
 install-path = "CARGO_HOME"
 # Whether to install an updater program
 install-updater = false
+
+# dist still picks macos-14 for Apple Silicon, which GitHub has retired.
+[dist.github-custom-runners]
+aarch64-apple-darwin = "macos-15"

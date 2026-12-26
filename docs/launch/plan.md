@@ -31,7 +31,7 @@ If Show HN gets no attention, do not repost that week. HN allows a later repost 
 |---|---|---|---|---|---|---|---|---|---|
 | Stars | Repository page | 27 | | | | | | | |
 | Unique visitors | Insights, Traffic | | | | | | | | |
-| Installer downloads | `gh release view v0.2.0 --json assets` | | | | | | | | |
+| Installer downloads | `gh release view v0.2.1 --json assets` | | | | | | | | |
 | Issues from people you do not know | Issues | | | | | | | | |
 | Apps made by other people | Discussions | | | | | | | | |
 
