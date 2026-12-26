@@ -99,6 +99,11 @@ jobs:
           npm --prefix apps/research-desk ci
           npm --prefix apps/research-desk run build
 
+      - name: Install template browser tests
+        run: |
+          npm --prefix site ci
+          (cd site && npx playwright install --with-deps chromium)
+
       - name: Create and build outside the repository
         shell: bash
         env:

@@ -112,8 +112,11 @@ pub fn package(
     }
     let signed = configure_platform_signing(&mut config)?;
 
-    let outputs = cargo_packager::package(&config)
-        .map_err(|error| format!("native packaging failed: {error}"))?;
+    let mut packaged = cargo_packager::package(&config);
+    if packaged.is_err() && make_app_run_executable() {
+        packaged = cargo_packager::package(&config);
+    }
+    let outputs = packaged.map_err(|error| format!("native packaging failed: {error}"))?;
     let output_paths = outputs
         .iter()
         .flat_map(|output| output.paths.iter().cloned())
@@ -404,6 +407,33 @@ fn host_formats() -> Vec<PackageFormat> {
     {
         Vec::new()
     }
+}
+
+/// cargo-packager 0.11.8 downloads AppRun as 0764, and current appimagetool refuses a program that
+/// not everyone can run. Returns whether a file changed, so packaging is worth one more try.
+#[cfg(target_os = "linux")]
+fn make_app_run_executable() -> bool {
+    use std::os::unix::fs::PermissionsExt;
+
+    let Some(tools) = dirs::cache_dir().map(|cache| cache.join(".cargo-packager/AppImage")) else {
+        return false;
+    };
+    let mut changed = false;
+    for entry in fs::read_dir(tools).into_iter().flatten().flatten() {
+        let is_app_run = entry.file_name().to_string_lossy().starts_with("AppRun-");
+        let mode = entry
+            .metadata()
+            .map(|metadata| metadata.permissions().mode());
+        if is_app_run && mode.is_ok_and(|mode| mode & 0o777 != 0o755) {
+            changed |= fs::set_permissions(entry.path(), fs::Permissions::from_mode(0o755)).is_ok();
+        }
+    }
+    changed
+}
+
+#[cfg(not(target_os = "linux"))]
+fn make_app_run_executable() -> bool {
+    false
 }
 
 fn resolve_formats(requested: &[String]) -> CliResult<Vec<PackageFormat>> {
