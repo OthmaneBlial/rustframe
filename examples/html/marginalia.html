@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marginalia</title>
+<script type="application/rustframe+json">
+{
+  "id": "marginalia", "title": "Marginalia", "width": 1200, "height": 800,
+  "permissions": ["files:read"],
+  "database": { "tables": [{
+    "name": "notes",
+    "columns": [
+      { "name": "document", "type": "text", "required": true },
+      { "name": "quote", "type": "text", "required": true },
+      { "name": "body", "type": "text", "default": "" }
+    ],
+    "indexes": [{ "columns": ["document"] }]
+  }] }
+}
+</script>
+<style>
+/* A scholar's page: wide margins, red ink for the reader's hand. */
+:root { --page: #fcfbf7; --shelf: #ece8de; --ink: #22201c; --soft: #6a655b; --rule: #d5cfc1; --red: #a8231c; --mark: #f9dcd0; --serif: "Hoefler Text", "Baskerville", "Libre Baskerville", "Palatino Linotype", "URW Palladio L", Georgia, serif; --hand: "Bradley Hand", "Segoe Print", "Noteworthy", "URW Chancery L", cursive; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { display: grid; grid-template-columns: 270px minmax(0, 1fr); background: var(--page); color: var(--ink); font: 18px/1.65 var(--serif); }
+nav { display: flex; flex-direction: column; background: var(--shelf); border-right: 1px solid var(--rule); min-height: 0; } .top { padding: 24px 20px 14px; display: grid; gap: 12px; } h1 { font-size: 26px; font-weight: 400; font-style: italic; line-height: 1; }
+button, input, textarea { font: inherit; color: inherit; border: 1px solid var(--soft); border-radius: 2px; background: var(--page); padding: 6px 12px; } button { cursor: pointer; } button:hover { border-color: var(--red); color: var(--red); } input { width: 100%; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+#files { overflow: auto; padding: 0 10px 20px; } #files button { display: block; width: 100%; border: 0; background: none; text-align: left; padding: 7px 10px; line-height: 1.3; } #files button[aria-current] { background: var(--page); box-shadow: inset 3px 0 var(--red); } #files small { display: block; color: var(--soft); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main { overflow: auto; padding: 60px 5vw 120px; } #leaf { display: grid; grid-template-columns: minmax(0, 660px) 230px; gap: 0 50px; max-width: 960px; margin: auto; }
+article > * + * { margin-top: 1em; } article h1, article h2, article h3 { line-height: 1.2; font-weight: 400; font-style: normal; text-wrap: balance; } article h1 { font-size: 44px; margin-bottom: .5em; letter-spacing: -.02em; } article h2 { font-size: 29px; margin-top: 1.6em; } article h3 { font-size: 22px; font-style: italic; margin-top: 1.4em; }
+article pre { overflow: auto; padding: 14px 18px; background: var(--shelf); font-size: 15px; line-height: 1.5; } article code { font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: .82em; } article blockquote { padding-left: 22px; border-left: 2px solid var(--red); font-style: italic; } article li { margin-left: 1.3em; } article hr { border: 0; text-align: center; } article hr::after { content: "* * *"; color: var(--soft); }
+mark { background: var(--mark); color: inherit; border-bottom: 1px solid var(--red); }
+#margin { position: relative; } .note { position: absolute; left: 0; right: 0; color: var(--red); font: 17px/1.35 var(--hand); } .note textarea { width: 100%; border: 0; border-left: 1px solid var(--red); border-radius: 0; background: none; padding: 2px 10px; resize: none; field-sizing: content; min-height: 2.8em; } .note button { font: 14px var(--serif); border: 0; background: none; padding: 0 11px; color: var(--soft); }
+#annotate { position: fixed; z-index: 2; background: var(--red); color: #fff; border: 0; box-shadow: 0 4px 14px #0003; } #annotate:hover { color: #fff; background: #861a14; }
+#hello { max-width: 480px; margin: 14vh auto 0; display: grid; gap: 18px; justify-items: start; } #hello h2 { font-size: 46px; line-height: 1.08; font-weight: 400; letter-spacing: -.02em; } [hidden] { display: none !important; }
+@media (max-width: 980px) { #leaf { grid-template-columns: 1fr; } .note { position: static; margin: 12px 0; } } @media (max-width: 640px) { body { grid-template-columns: 1fr; grid-template-rows: 220px 1fr; } }
+</style>
+</head>
+<body>
+<nav aria-label="Documents"><div class="top"><h1>Marginalia</h1><button id="pick">Open a folder</button><input id="search" type="search" placeholder="Search the text" aria-label="Search the text" disabled></div><div id="files"></div></nav>
+<main id="scroll"><section id="hello"><h2>Read with a pen in your hand.</h2><p>Open a folder of Markdown files. Select any passage to write in the margin. Your files are never changed: notes live in this app’s own database.</p><button id="sample">Read a sample page</button><p id="message" role="status"></p></section><div id="leaf" hidden><article></article><aside id="margin" aria-label="Margin notes"></aside></div></main>
+<button id="annotate" hidden>Write in the margin</button>
+<script>
+const { db, fs } = RustFrame, $ = id => document.getElementById(id), article = document.querySelector("article");
+const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+let files = [], current = null, notes = [];
+
+/** Markdown to DOM nodes. Text only ever enters as text, so a document cannot run code. */
+function inline(parent, text) {
+  const pattern = /`([^`]+)`|\*\*(.+?)\*\*|(?<![\w*])\*([^*\s][^*]*)\*|(?<!\w)_([^_]+)_(?!\w)|!?\[([^\]]*)\]\([^)]*\)/g; let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    parent.append(text.slice(last, match.index)); last = match.index + match[0].length; const [, code, bold, star, line, link] = match;
+    if (code !== undefined) parent.append(make("code", "", code)); else if (bold !== undefined) inline(parent.appendChild(make("strong")), bold); else if (link !== undefined) parent.append(link); else inline(parent.appendChild(make("em")), star ?? line);
+  }
+  parent.append(text.slice(last));
+}
+function render(source) {
+  const out = [], lines = source.replace(/\r/g, "").replace(/^---\n[\s\S]*?\n---\n/, "").split("\n"); let paragraph = [], list = null;
+  const flush = () => { if (paragraph.length) { const node = make("p"); inline(node, paragraph.join(" ")); out.push(node); paragraph = []; } };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i], heading = line.match(/^(#{1,6})\s+(.*)/), item = line.match(/^\s*([-*+]|\d+[.)])\s+(.*)/);
+    if (!item) list = null;
+    if (/^```/.test(line)) { flush(); const code = []; while (++i < lines.length && !/^```/.test(lines[i])) code.push(lines[i]); const pre = make("pre"); pre.append(make("code", "", code.join("\n"))); out.push(pre); }
+    else if (heading) { flush(); const node = make(`h${Math.min(3, heading[1].length)}`); inline(node, heading[2]); out.push(node); }
+    else if (/^(\*\s*){3,}$|^(-\s*){3,}$/.test(line)) { flush(); out.push(make("hr")); }
+    else if (item) { flush(); const tag = /\d/.test(item[1]) ? "ol" : "ul"; if (list?.localName !== tag) out.push(list = make(tag)); inline(list.appendChild(make("li")), item[2]); }
+    else if (/^>/.test(line)) { flush(); const quote = [line.replace(/^>\s?/, "")]; while (/^>/.test(lines[i + 1] ?? "")) quote.push(lines[++i].replace(/^>\s?/, "")); const node = make("blockquote"); inline(node, quote.join(" ")); out.push(node); }
+    else if (line.trim()) paragraph.push(line.trim()); else flush();
+  }
+  flush(); return out;
+}
+async function openFolder(folder) {
+  $("message").textContent = "Reading…"; const entries = await fs.walk(folder.uri, { recursive: true, extensions: ["md", "markdown", "txt"], limit: 2000 });
+  files = []; for (const entry of entries.filter(entry => entry.isFile)) { try { files.push({ ...entry, text: await fs.readText(entry.uri) }); } catch { /* A file that cannot be read as text is left out. */ } }
+  files.sort((a, b) => a.uri.localeCompare(b.uri)); $("search").disabled = !files.length; $("search").value = ""; $("message").textContent = files.length ? "" : "No Markdown files in that folder."; drawFiles(); if (files.length) await show(files[0]);
+}
+function drawFiles() {
+  const term = $("search").value.trim().toLowerCase(), found = files.filter(file => !term || `${file.name}\n${file.text}`.toLowerCase().includes(term));
+  $("files").replaceChildren(...found.map(file => {
+    const button = make("button", "", file.text.match(/^#\s+(.+)/m)?.[1] ?? file.name), at = term ? file.text.toLowerCase().indexOf(term) : -1;
+    button.append(make("small", "", at >= 0 ? file.text.slice(Math.max(0, at - 16), at + 60).replace(/\s+/g, " ") : file.name)); if (file === current) button.setAttribute("aria-current", "page"); button.onclick = () => show(file); return button;
+  }));
+}
+async function show(file) { current = file; $("hello").hidden = true; $("leaf").hidden = false; notes = await db.list("notes", { filters: [{ field: "document", value: file.uri }], orderBy: [{ field: "id", direction: "asc" }] }); $("scroll").scrollTop = 0; drawFiles(); drawPage(); }
+/** Wraps the first occurrence of the quote, which may cross several elements. */
+function highlight(note) {
+  const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT), nodes = []; let text = ""; while (walker.nextNode()) { nodes.push([walker.currentNode, text.length]); text += walker.currentNode.data; }
+  const from = text.indexOf(note.quote), to = from + note.quote.length; if (from < 0) return null; let first = null;
+  for (const [node, start] of nodes) { const a = Math.max(from, start) - start, b = Math.min(to, start + node.length) - start; if (a >= b) continue; const range = document.createRange(); range.setStart(node, a); range.setEnd(node, b); const mark = make("mark"); range.surroundContents(mark); first ??= mark; }
+  return first;
+}
+function drawPage(focus) {
+  article.replaceChildren(...render(current.text)); let floor = 0;
+  const placed = notes.map(note => { const mark = highlight(note); return { note, top: mark ? mark.getBoundingClientRect().top - article.getBoundingClientRect().top : Infinity }; }).sort((a, b) => a.top - b.top);
+  $("margin").replaceChildren();
+  for (const { note, top } of placed) {
+    const box = make("div", "note"), area = make("textarea"), remove = make("button", "", "Remove"); area.value = note.body; area.placeholder = "Your note"; area.setAttribute("aria-label", `Note on: ${note.quote.slice(0, 80)}`); if (top === Infinity) area.title = `The text changed. This note was about: ${note.quote}`;
+    let timer; const save = () => { clearTimeout(timer); if (note.body !== area.value) { note.body = area.value; return db.update("notes", note.id, { body: area.value }); } };
+    area.oninput = () => { clearTimeout(timer); timer = setTimeout(save, 300); }; area.onblur = save; remove.onclick = async () => { clearTimeout(timer); await db.delete("notes", note.id); notes = notes.filter(other => other !== note); drawPage(); };
+    box.append(area, remove); $("margin").append(box); const y = Math.max(floor, top === Infinity ? floor : top - 4); box.style.top = `${y}px`; floor = y + box.offsetHeight + 12; if (note.id === focus) area.focus();
+  }
+  $("margin").style.minHeight = `${floor}px`;
+}
+document.addEventListener("selectionchange", () => {
+  const selection = getSelection(), usable = current && selection.rangeCount && !selection.isCollapsed && article.contains(selection.anchorNode) && article.contains(selection.focusNode) && selection.toString().trim(); $("annotate").hidden = !usable; if (!usable) return;
+  const box = selection.getRangeAt(0).getBoundingClientRect(); $("annotate").style.left = `${Math.max(8, Math.min(innerWidth - 200, box.left))}px`; $("annotate").style.top = `${Math.max(8, box.top - 48)}px`;
+});
+$("annotate").onpointerdown = event => event.preventDefault();
+$("annotate").onclick = async () => { const quote = getSelection().getRangeAt(0).cloneContents().textContent, note = await db.insert("notes", { document: current.uri, quote, body: "" }); notes.push(note); getSelection().removeAllRanges(); drawPage(note.id); };
+const report = action => async () => { try { await action(); } catch (error) { $("hello").hidden = false; $("message").textContent = error.message; } };
+$("pick").onclick = report(async () => { const folder = await fs.requestGrant({ kind: "directory", access: "read", persist: true, title: "Choose a folder of Markdown files" }); if (folder) await openFolder(folder); });
+$("sample").onclick = report(async () => { files = [{ uri: "sample", name: "sample.md", text: "# On writing in books\n\nA book you own is a place to work. The margin is there for the *argument* you are having with the author: a doubt, a date, a name to look up later.\n\n## Three habits worth keeping\n\n1. Mark the sentence that made you stop, not the one that sounds important.\n2. Write the reason beside it. A line without a reason is only decoration.\n3. Come back in a month and disagree with yourself.\n\n> The best notes are written to a reader who has forgotten everything. That reader is you.\n\nTry it here. Select any sentence on this page and write what you think of it.\n" }]; await show(files[0]); });
+$("search").oninput = drawFiles; let resize; addEventListener("resize", () => { clearTimeout(resize); resize = setTimeout(() => { if (current && !document.activeElement?.closest(".note")) drawPage(); }, 120); });
+report(async () => { const folder = (await fs.listGrants()).find(grant => grant.kind === "directory"); if (folder) await openFolder(folder); })();
+</script>
+</body>
+</html>

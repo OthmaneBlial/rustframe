@@ -57,7 +57,7 @@ What `rustframe run` enforces for a file it did not write:
 
 - The sheet appears before the page loads. Approval is tied to a SHA-256 of every served byte. If anything changes, the sheet returns and saved folder access is removed.
 - The page is served from an in-memory copy. A single file cannot request its neighbours. Folders skip hidden files, `node_modules` and symbolic links.
-- A Content Security Policy blocks every origin that was not switched on. It also blocks frames, form posts and plug-ins. Navigation away from the app and new browser windows are refused.
+- A Content Security Policy blocks every origin that was not switched on. It also blocks frames, form posts and plug-ins. Navigation away from the app and new browser windows are refused. On Windows, hosts that were not allowed also do not resolve.
 - WebRTC, WebTransport, camera, microphone and location entry points are removed before page scripts run, because a Content Security Policy does not cover them.
 - Native calls are checked in Rust for each window. Shell commands are never available.
 - Each app has its own browser storage and database.

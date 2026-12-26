@@ -14,7 +14,7 @@ name = "rustframe"
 
 [features]
 default = ["desktop"]
-desktop = ["dep:arboard", "dep:getrandom", "dep:gtk", "dep:mime_guess", "dep:muda", "dep:rfd", "dep:single-instance", "dep:tao", "dep:wry"]
+desktop = ["dep:arboard", "dep:getrandom", "dep:gtk", "dep:mime_guess", "dep:muda", "dep:rfd", "dep:tao", "dep:wry"]
 
 [dependencies]
 arboard = { version = "3.6.1", optional = true }
@@ -51,10 +51,6 @@ optional = true
 [target.'cfg(target_os = "macos")'.dependencies.muda]
 version = "0.22.3"
 default-features = false
-optional = true
-
-[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies.single-instance]
-version = "0.3.3"
 optional = true
 
 [dev-dependencies]

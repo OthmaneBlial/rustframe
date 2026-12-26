@@ -76,8 +76,7 @@ struct SingleInstanceRequest {
 }
 
 struct SingleInstanceCoordinator {
-    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-    guard: Option<single_instance::SingleInstance>,
+    guard: Option<fs::File>,
     endpoint_path: Option<PathBuf>,
     primary: bool,
 }
@@ -88,7 +87,6 @@ impl SingleInstanceCoordinator {
             return Ok(Self::disabled());
         };
 
-        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
         {
             let endpoint_path = resolve_runtime_data_path(
                 Some(app_id),
@@ -103,30 +101,27 @@ impl SingleInstanceCoordinator {
             if let Some(parent) = endpoint_path.parent() {
                 fs::create_dir_all(parent)?;
             }
-            let lock_name = single_instance_lock_name(&endpoint_path);
-            let guard = single_instance::SingleInstance::new(&lock_name).map_err(|error| {
-                RuntimeError::InvalidConfiguration(format!(
-                    "unable to acquire the single-instance lock for '{app_id}': {error}"
-                ))
-            })?;
-            let primary = guard.is_single();
+            // An OS file lock ends with this process and is not inherited by WebView helpers.
+            let lock = fs::File::options()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(endpoint_path.with_file_name(SINGLE_INSTANCE_LOCK_FILE_NAME))?;
+            let primary = match lock.try_lock() {
+                Ok(()) => true,
+                Err(fs::TryLockError::WouldBlock) => false,
+                Err(fs::TryLockError::Error(error)) => return Err(error.into()),
+            };
             Ok(Self {
-                guard: Some(guard),
+                guard: Some(lock),
                 endpoint_path: Some(endpoint_path),
                 primary,
             })
-        }
-
-        #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
-        {
-            let _ = (app_id, data_dir);
-            Ok(Self::disabled())
         }
     }
 
     fn disabled() -> Self {
         Self {
-            #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
             guard: None,
             endpoint_path: None,
             primary: true,
@@ -213,7 +208,6 @@ impl SingleInstanceCoordinator {
             })?;
 
         Ok(Some(SingleInstanceSession {
-            #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
             _guard: self.guard.take(),
             endpoint_path,
             stopped,
@@ -223,8 +217,7 @@ impl SingleInstanceCoordinator {
 }
 
 struct SingleInstanceSession {
-    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-    _guard: Option<single_instance::SingleInstance>,
+    _guard: Option<fs::File>,
     endpoint_path: PathBuf,
     stopped: Arc<AtomicBool>,
     listener_thread: Option<JoinHandle<()>>,
@@ -238,14 +231,6 @@ impl Drop for SingleInstanceSession {
         }
         let _ = fs::remove_file(&self.endpoint_path);
     }
-}
-
-#[cfg(target_os = "macos")]
-fn single_instance_lock_name(endpoint_path: &Path) -> String {
-    endpoint_path
-        .with_file_name(SINGLE_INSTANCE_LOCK_FILE_NAME)
-        .to_string_lossy()
-        .to_string()
 }
 
 /// macOS routes Copy, Paste, Undo and Quit shortcuts through the menu bar, so without one a text
@@ -297,17 +282,6 @@ fn install_app_menu(title: &str) -> Result<muda::Menu> {
     })?;
     menu.init_for_nsapp();
     Ok(menu)
-}
-
-#[cfg(not(target_os = "macos"))]
-fn single_instance_lock_name(endpoint_path: &Path) -> String {
-    use sha2::{Digest, Sha256};
-    let digest = Sha256::digest(endpoint_path.to_string_lossy().as_bytes());
-    let digest = digest
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect::<String>();
-    format!("rustframe-{digest}")
 }
 
 fn random_hex_token() -> Result<String> {
@@ -867,6 +841,7 @@ struct WindowManager {
 /// The sheet window must outlive its webview, so the webview is declared first.
 struct SheetWindow {
     _webview: WebView,
+    _web_context: Option<WebContext>,
     window: Window,
 }
 
@@ -909,7 +884,16 @@ impl WindowManager {
             .with_resizable(true)
             .build(target)?;
         let proxy = self.ipc_proxy.clone();
-        let builder = WebViewBuilder::new()
+        // Otherwise WebView2 creates its folder next to the program, which may be read-only.
+        let mut web_context = self
+            .web_storage_dir
+            .as_ref()
+            .map(|directory| WebContext::new(Some(directory.with_file_name("sheet"))));
+        let builder = match web_context.as_mut() {
+            Some(context) => WebViewBuilder::new_with_web_context(context),
+            None => WebViewBuilder::new(),
+        };
+        let builder = builder
             .with_incognito(true)
             .with_navigation_handler(|url| url.starts_with("about:") || url.starts_with("data:"))
             .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
@@ -923,6 +907,7 @@ impl WindowManager {
         window.set_focus();
         Ok(SheetWindow {
             _webview: webview,
+            _web_context: web_context,
             window,
         })
     }
@@ -1095,6 +1080,13 @@ impl WindowManager {
         };
         if let Some(directory) = &self.web_storage_dir {
             builder = isolate_web_storage(builder, directory);
+        }
+        #[cfg(target_os = "windows")]
+        if self.document_mode {
+            use wry::WebViewBuilderExtWindows;
+            builder = builder.with_additional_browser_args(closed_network_arguments(
+                self.content_security_policy.as_deref().unwrap_or_default(),
+            ));
         }
         if self.document_mode {
             builder = builder
@@ -3488,6 +3480,37 @@ fn isolate_web_storage<'a>(builder: WebViewBuilder<'a>, _directory: &Path) -> We
     builder
 }
 
+/// WebView2 can send a request before its navigation event is cancelled, so host names and
+/// addresses that were not allowed must not resolve at all.
+#[cfg(any(target_os = "windows", test))]
+fn closed_network_arguments(policy: &str) -> String {
+    let hosts = policy
+        .split([' ', ';'])
+        .filter_map(|source| source.split_once("://"))
+        .filter_map(|(_, authority)| authority.split(':').next())
+        .filter(|host| {
+            !host.is_empty()
+                && host
+                    .chars()
+                    .all(|character| character.is_ascii_alphanumeric() || ".-".contains(character))
+        })
+        .collect::<std::collections::BTreeSet<_>>();
+    let mut rules = "MAP * ~NOTFOUND , EXCLUDE app.localhost".to_string();
+    for host in &hosts {
+        rules.push_str(" , EXCLUDE ");
+        rules.push_str(host);
+    }
+    // A system proxy resolves names itself, which would skip the rules above.
+    let proxy = if hosts.is_empty() {
+        " --no-proxy-server"
+    } else {
+        ""
+    };
+    format!(
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --host-resolver-rules=\"{rules}\"{proxy}"
+    )
+}
+
 fn spawn_live_reload(proxy: EventLoopProxy<UserEvent>, stamp: Box<dyn Fn() -> u64 + Send>) {
     thread::spawn(move || {
         let mut last = stamp();
@@ -3797,6 +3820,16 @@ mod tests {
             )),
             _ => None,
         }
+    }
+
+    #[test]
+    fn windows_network_rules_name_only_allowed_hosts() {
+        let closed = super::closed_network_arguments("default-src 'self' data: blob:");
+        assert!(closed.contains("\"MAP * ~NOTFOUND , EXCLUDE app.localhost\" --no-proxy-server"));
+        let open = super::closed_network_arguments(
+            "connect-src 'self' https://api.example.com:8443 wss://api.example.com:8443; x",
+        );
+        assert!(open.contains("app.localhost , EXCLUDE api.example.com\""));
     }
 
     #[test]

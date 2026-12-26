@@ -121,7 +121,23 @@ try {
   assert.deepEqual([first.result.database, second.result.database], [1, 2]);
   report.checks.bundle = { title: first.title, visits: [first.result, second.result] };
 
-  // 6. A covered window never paints, so this step needs an unlocked screen; --launches 0 skips it.
+  // 6. Every published example starts without a script error.
+  report.checks.examples = {};
+  const examples = join(fixtures, '../../../examples/html');
+  for (const name of readdirSync(examples).filter(file => file.endsWith('.html'))) {
+    const copy = join(work, name);
+    writeFileSync(copy, readFileSync(join(examples, name), 'utf8').replace('<head>', `<head><script>{
+      const errors = [];
+      addEventListener('error', event => errors.push(event.message));
+      addEventListener('unhandledrejection', event => errors.push(String(event.reason)));
+      addEventListener('load', () => setTimeout(() => { document.documentElement.dataset.result = JSON.stringify(errors); }, 500));
+    }</script>`));
+    const example = await open(cli, ['run', copy, '--data-dir', join(work, `${name}-data`)]);
+    assert.deepEqual(example.result, [], `${name} reported script errors`);
+    report.checks.examples[name] = 'ok';
+  }
+
+  // 7. A covered window never paints, so this step needs an unlocked screen; --launches 0 skips it.
   // Time from starting the command to the first painted frame, including process start.
   const timings = [];
   for (let index = 0; index < launches; index += 1) {
